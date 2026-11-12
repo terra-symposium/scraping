@@ -173,6 +173,43 @@ function isStringArray(val) {
 
 // @terra-test-source transcripts.hash
 /**
+ * Checks whether an expected-meeting record has the fields used by matching and reporting.
+ *
+ * @param {unknown} value - Candidate record parsed from the expected-meetings JSON.
+ * @return {value is ExpectedMeeting} Whether the record satisfies the inventory contract.
+ */
+function isExpectedMeeting(value) {
+	if (
+		!isRecord(value) ||
+		typeof value.id !== 'string' ||
+		(typeof value.week !== 'number' && typeof value.week !== 'string') ||
+		!Number.isInteger(Number(value.week)) ||
+		Number(value.week) < 1 ||
+		(value.title !== undefined && typeof value.title !== 'string') ||
+		(value.required !== undefined && typeof value.required !== 'boolean')
+	)
+		return false;
+	for (const key of ['matchAny', 'expectedIds']) {
+		if (value[key] !== undefined && !isStringArray(value[key])) return false;
+	}
+	return true;
+}
+
+/**
+ * Checks whether every member of a JSON value is a string.
+ *
+ * @param {unknown} value - Candidate array from parsed metadata.
+ * @return {value is string[]} Whether the value is a string array.
+ */
+function isStringArray(value) {
+	if (!Array.isArray(value)) return false;
+	for (const item of value) {
+		if (typeof item !== 'string') return false;
+	}
+	return true;
+}
+
+/**
  * Computes a stable SHA-256 digest for transcript input bytes.
  *
  * @param {Uint8Array|string} bytes - Transcript or manifest contents.
