@@ -263,6 +263,54 @@ function compArchiveEntryNames(l: { entryName: string }, r: { entryName: string 
 
 // @terra-test-source syllabus.page-ready
 /**
+ * Absorbs a best-effort page cleanup or locator failure.
+ *
+ * @return `undefined` so callers can continue with optional controls.
+ */
+function ignoreSyllabusFailure(): undefined {
+	return undefined;
+}
+
+/**
+ * Compares syllabus archive entries by their stored paths.
+ *
+ * @param left - First archive entry.
+ * @param right - Second archive entry.
+ * @return Locale comparison result for the entry names.
+ */
+function compArchiveEntryNames(left: { entryName: string }, right: { entryName: string }): number {
+	return left.entryName.localeCompare(right.entryName);
+}
+
+/**
+ * Checks whether the syllabus page body is visible, treating a locator timeout as not ready.
+ *
+ * @param page - Curriculum page whose body is being checked.
+ * @return Whether the body locator was visible within one second.
+ */
+async function isSyllabusBodyVisible(page: Page): Promise<boolean> {
+	try {
+		return await page.locator('body').isVisible({ timeout: 1_000 });
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Reads syllabus body text when available, treating a detached or unavailable body as empty.
+ *
+ * @param page - Curriculum page whose body is being read.
+ * @return Body text, or an empty string when reading fails.
+ */
+async function readSyllabusBodyText(page: Page): Promise<string> {
+	try {
+		return await page.locator('body').innerText();
+	} catch {
+		return '';
+	}
+}
+
+/**
  * Checks whether a curriculum page is public and contains readable content.
  *
  * @param page - Playwright page to inspect after opening or restoring browser state.
