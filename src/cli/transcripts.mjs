@@ -123,22 +123,22 @@ function isRecord(value) {
 /**
  * Checks whether an expected-meeting record has the fields used by matching and reporting.
  *
- * @param {unknown} value - Candidate record parsed from the expected-meetings JSON.
+ * @param {unknown} v - Candidate record parsed from the expected-meetings JSON.
  * @return {value is ExpectedMeeting} Whether the record satisfies the inventory contract.
  */
-function isExpectedMeeting(value) {
+function isExpectedMeeting(v) {
 	if (
-		!isRecord(value) ||
-		typeof value.id !== 'string' ||
-		(typeof value.week !== 'number' && typeof value.week !== 'string') ||
-		!Number.isInteger(Number(value.week)) ||
-		Number(value.week) < 1 ||
-		(value.title !== undefined && typeof value.title !== 'string') ||
-		(value.required !== undefined && typeof value.required !== 'boolean')
+		!isRecord(v) ||
+		typeof v.id !== 'string' ||
+		(typeof v.week !== 'number' && typeof v.week !== 'string') ||
+		!Number.isInteger(Number(v.week)) ||
+		Number(v.week) < 1 ||
+		(v.title !== undefined && typeof v.title !== 'string') ||
+		(v.required !== undefined && typeof v.required !== 'boolean')
 	)
 		return false;
 	for (const key of ['matchAny', 'expectedIds']) {
-		if (value[key] !== undefined && !isStringArray(value[key])) return false;
+		if (v[key] !== undefined && !isStringArray(v[key])) return false;
 	}
 	return true;
 }
@@ -214,23 +214,23 @@ async function readJson(arg, label) {
 /**
  * Compares numeric week candidates in ascending order.
  *
- * @param {number} left - First candidate week.
- * @param {number} right - Second candidate week.
+ * @param {number} l - First candidate week.
+ * @param {number} r - Second candidate week.
  * @return {number} Negative, zero, or positive according to numeric order.
  */
-function compNumbers(left, right) {
-	return left - right;
+function compNumbers(l, r) {
+	return l - r;
 }
 
 /**
  * Compares transcript entries by their source-relative paths.
  *
- * @param {TranscriptEntry} left - First transcript entry.
- * @param {TranscriptEntry} right - Second transcript entry.
+ * @param {TranscriptEntry} l - First transcript entry.
+ * @param {TranscriptEntry} r - Second transcript entry.
  * @return {number} Locale comparison result for the source paths.
  */
-function compSourceEntries(left, right) {
-	return left.source.localeCompare(right.source);
+function compSourceEntries(l, r) {
+	return l.source.localeCompare(r.source);
 }
 
 /**
@@ -344,14 +344,13 @@ function renderWeekBody(unique, week) {
 function renderTranscript(entry) {
 	const metadataLines = [];
 	for (const [key, value] of Object.entries(entry.metadata)) metadataLines.push(fmtMetadataField(key, value));
-	const header = [
+	return `${[
 		`Source: ${entry.source}`,
 		`SHA-256: ${entry.sha256}`,
 		`Week evidence: ${entry.weekMethod}${entry.inferredWeeks.length ? ` (${entry.inferredWeeks.join(', ')})` : ''}`,
 		`Provenance: ${entry.provenanceStatus}`,
 		...metadataLines,
-	].join('\n');
-	return `${header}\n\n${entry.text}`;
+	].join('\n')}\n\n${entry.text}`;
 }
 
 /**
@@ -363,37 +362,6 @@ function renderTranscript(entry) {
  */
 function fmtMetadataField(key, value) {
 	return `${key}: ${Array.isArray(value) ? value.join(', ') : value}`;
-}
-
-/**
- * Summarizes the files and week states emitted by the inventory run.
- *
- * @return {object} Counts and identifiers printed to stdout after writing reports.
- */
-function createSummary() {
-	let foundWeeks = 0;
-	const partialWeeks = [];
-	const missingWeeks = [];
-	let duplicates = 0;
-	for (const weekReport of report) {
-		if (weekReport.status === 'found') foundWeeks++;
-		if (weekReport.status === 'partial') partialWeeks.push(weekReport.week);
-		if (weekReport.status === 'missing') missingWeeks.push(weekReport.week);
-		duplicates += weekReport.duplicateSources.length;
-	}
-	const missingExpectedMeetings = [];
-	for (const meeting of manifest.missingExpectedMeetings) missingExpectedMeetings.push(meeting.id);
-	return {
-		output: outputRoot,
-		transcriptFiles: entries.length,
-		foundWeeks,
-		partialWeeks,
-		missingWeeks,
-		missingExpectedMeetings,
-		unmatchedSources: unmatchedSources.length,
-		readErrors: readErrs.length,
-		duplicates,
-	};
 }
 
 if (!inputArg || !outputArg || !Number.isInteger(weeks) || weeks < 1) {
@@ -568,4 +536,35 @@ for (let week = 1; week <= weeks; week++) {
 	await writeFile(path.join(outputRoot, `Week-${String(week).padStart(2, '0')}.txt`), body.endsWith('\n') ? body : `${body}\n`);
 }
 await writeFile(path.join(outputRoot, 'transcripts-manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-console.log(JSON.stringify(createSummary(), null, 2));
+// Summarize written files and week states after the inventory completes.
+console.log(
+	JSON.stringify(
+		(() => {
+			let foundWeeks = 0;
+			const partialWeeks = [];
+			const missingWeeks = [];
+			let duplicates = 0;
+			for (const weekReport of report) {
+				if (weekReport.status === 'found') foundWeeks++;
+				if (weekReport.status === 'partial') partialWeeks.push(weekReport.week);
+				if (weekReport.status === 'missing') missingWeeks.push(weekReport.week);
+				duplicates += weekReport.duplicateSources.length;
+			}
+			const missingExpectedMeetings = [];
+			for (const meeting of manifest.missingExpectedMeetings) missingExpectedMeetings.push(meeting.id);
+			return {
+				output: outputRoot,
+				transcriptFiles: entries.length,
+				foundWeeks,
+				partialWeeks,
+				missingWeeks,
+				missingExpectedMeetings,
+				unmatchedSources: unmatchedSources.length,
+				readErrors: readErrs.length,
+				duplicates,
+			};
+		})(),
+		null,
+		2,
+	),
+);

@@ -137,13 +137,13 @@ async function drainQueue<T>(items: readonly T[], execute: (item: T, index: numb
 /**
  * Orders queue failures by the input position that produced them.
  *
- * @param left First failure to compare.
- * @param right Second failure to compare.
+ * @param l First failure to compare.
+ * @param r Second failure to compare.
  *
  * @return Negative, zero, or positive order result for `Array.sort`.
  */
-function compFailureIndex<T>(left: QueueFailure<T>, right: QueueFailure<T>): number {
-	return left.index - right.index;
+function compFailureIndex<T>(l: QueueFailure<T>, r: QueueFailure<T>): number {
+	return l.index - r.index;
 }
 
 /**
@@ -182,15 +182,12 @@ export async function acquireWorkflowSlot(options: WorkflowSlotOptions): Promise
 				await handle.writeFile(`${process.pid}\n`);
 				await handle.close();
 				let released = false;
-				/**
-				 * Removes the lock file once, releasing this workflow slot.
-				 */
-				async function releaseSlot(): Promise<void> {
+				// Release the lock file at most once.
+				return async (): Promise<void> => {
 					if (released) return;
 					released = true;
 					await rm(filePath, { force: true });
-				}
-				return releaseSlot;
+				};
 			} catch (cause) {
 				if (typeof cause !== 'object' || !cause || !('code' in cause) || cause.code !== 'EEXIST') throw cause;
 				let lockContents = '';
