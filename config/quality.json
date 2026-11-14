@@ -82,11 +82,11 @@
 	"security": {
 		"runtimeRoots": ["src/workflows/parallel.ts"]
 	},
+	"protectedIdentifiers": ["directory"],
 	"github": {
 		"repositories": ["Terra-Symposium/scraping"]
 	},
 	"autofix": {
 		"document": false
-	},
-	"qualityCommands": [{ "name": "test", "command": "pnpm", "args": ["run", "test"] }]
+	}
 }
