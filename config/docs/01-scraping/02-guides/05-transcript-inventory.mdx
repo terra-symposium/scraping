@@ -12,23 +12,23 @@ The `canvas-transcripts` command organizes local transcript and caption files in
 	direction='TB'
 	height={500}
 	nodes={`[
-    {"id":"input","type":"origin","data":{"title":"Local transcript source tree"}},
-    {"id":"filter","type":"process","data":{"title":"Select supported transcript files"}},
-    {"id":"mapping","type":"decision","data":{"title":"Does mapping assign a week?"}},
-    {"id":"manual","type":"process","data":{"title":"Use manual week and metadata"}},
-    {"id":"infer","type":"process","data":{"title":"Infer week from path or filename"}},
-    {"id":"coverage","type":"process","data":{"title":"Check expected meetings if supplied"}},
-    {"id":"output","type":"terminal","data":{"title":"Write weekly text and manifest"}}
-  ]`}
+		{"id":"input","type":"origin","data":{"title":"Local transcript source tree"}},
+		{"id":"filter","type":"process","data":{"title":"Select supported transcript files"}},
+		{"id":"mapping","type":"decision","data":{"title":"Does mapping assign a week?"}},
+		{"id":"manual","type":"process","data":{"title":"Use manual week and metadata"}},
+		{"id":"infer","type":"process","data":{"title":"Infer week from path or filename"}},
+		{"id":"coverage","type":"process","data":{"title":"Check expected meetings if supplied"}},
+		{"id":"output","type":"terminal","data":{"title":"Write weekly text and manifest"}},
+	]`}
 	edges={`[
-    {"id":"input-filter","source":"input","target":"filter"},
-    {"id":"filter-mapping","source":"filter","target":"mapping"},
-    {"id":"mapping-manual","source":"mapping","target":"manual","data":{"label":"Yes"}},
-    {"id":"mapping-infer","source":"mapping","target":"infer","data":{"label":"No"}},
-    {"id":"manual-coverage","source":"manual","target":"coverage"},
-    {"id":"infer-coverage","source":"infer","target":"coverage"},
-    {"id":"coverage-output","source":"coverage","target":"output"}
-  ]`}
+		{"id":"input-filter","source":"input","target":"filter"},
+		{"id":"filter-mapping","source":"filter","target":"mapping"},
+		{"id":"mapping-manual","source":"mapping","target":"manual","data":{"label":"Yes"}},
+		{"id":"mapping-infer","source":"mapping","target":"infer","data":{"label":"No"}},
+		{"id":"manual-coverage","source":"manual","target":"coverage"},
+		{"id":"infer-coverage","source":"infer","target":"coverage"},
+		{"id":"coverage-output","source":"coverage","target":"output"},
+	]`}
 />
 
 ## Run the inventory

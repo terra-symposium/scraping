@@ -12,23 +12,23 @@ The syllabus workflow downloads a Word file from one configured Australian state
 	direction='TB'
 	height={500}
 	nodes={`[
-    {"id":"state","type":"origin","data":{"title":"Choose a state or territory"}},
-    {"id":"nsw","type":"decision","data":{"title":"Is the state NSW?"}},
-    {"id":"picker","type":"process","data":{"title":"Select syllabus in NSW custom picker"}},
-    {"id":"source","type":"process","data":{"title":"Open configured curriculum page"}},
-    {"id":"download","type":"process","data":{"title":"Download the visible Word file"}},
-    {"id":"local","type":"data","data":{"title":"Save locally; normalize if needed"}},
-    {"id":"consumer","type":"terminal","data":{"title":"Consumer reviews and transforms"}}
-  ]`}
+		{"id":"state","type":"origin","data":{"title":"Choose a state or territory"}},
+		{"id":"nsw","type":"decision","data":{"title":"Is the state NSW?"}},
+		{"id":"picker","type":"process","data":{"title":"Select syllabus in NSW custom picker"}},
+		{"id":"source","type":"process","data":{"title":"Open configured curriculum page"}},
+		{"id":"download","type":"process","data":{"title":"Download the visible Word file"}},
+		{"id":"local","type":"data","data":{"title":"Save locally; normalize if needed"}},
+		{"id":"consumer","type":"terminal","data":{"title":"Consumer reviews and transforms"}},
+	]`}
 	edges={`[
-    {"id":"state-nsw","source":"state","target":"nsw"},
-    {"id":"nsw-picker","source":"nsw","target":"picker","data":{"label":"Yes"}},
-    {"id":"nsw-source","source":"nsw","target":"source","data":{"label":"No"}},
-    {"id":"picker-source","source":"picker","target":"source"},
-    {"id":"source-download","source":"source","target":"download"},
-    {"id":"download-local","source":"download","target":"local"},
-    {"id":"local-consumer","source":"local","target":"consumer"}
-  ]`}
+		{"id":"state-nsw","source":"state","target":"nsw"},
+		{"id":"nsw-picker","source":"nsw","target":"picker","data":{"label":"Yes"}},
+		{"id":"nsw-source","source":"nsw","target":"source","data":{"label":"No"}},
+		{"id":"picker-source","source":"picker","target":"source"},
+		{"id":"source-download","source":"source","target":"download"},
+		{"id":"download-local","source":"download","target":"local"},
+		{"id":"local-consumer","source":"local","target":"consumer"},
+	]`}
 />
 
 ## Supported curriculum pages

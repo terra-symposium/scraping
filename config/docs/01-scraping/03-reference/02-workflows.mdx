@@ -10,16 +10,16 @@ The APIs on this page are exported from `@terra-symposium/scraping` and `@terra-
 	direction='LR'
 	height={270}
 	nodes={`[
-    {"id":"workflows","type":"origin","data":{"title":"Workflow exports"}},
-    {"id":"browser","type":"process","data":{"title":"Browser sessions and authentication"}},
-    {"id":"parallel","type":"process","data":{"title":"Worker limits and queues"}},
-    {"id":"syllabus","type":"process","data":{"title":"Australian syllabus fetch and normalize"}}
-  ]`}
+		{"id":"workflows","type":"origin","data":{"title":"Workflow exports"}},
+		{"id":"browser","type":"process","data":{"title":"Browser sessions and authentication"}},
+		{"id":"parallel","type":"process","data":{"title":"Worker limits and queues"}},
+		{"id":"syllabus","type":"process","data":{"title":"Australian syllabus fetch and normalize"}},
+	]`}
 	edges={`[
-    {"id":"workflow-browser","source":"workflows","target":"browser"},
-    {"id":"workflow-parallel","source":"workflows","target":"parallel"},
-    {"id":"workflow-syllabus","source":"workflows","target":"syllabus"}
-  ]`}
+		{"id":"workflow-browser","source":"workflows","target":"browser"},
+		{"id":"workflow-parallel","source":"workflows","target":"parallel"},
+		{"id":"workflow-syllabus","source":"workflows","target":"syllabus"},
+	]`}
 />
 
 ## Browser session API
