@@ -58,13 +58,10 @@ if (!repoPackage) {
 	raw.sourceRoots = [packagePath];
 	raw.includeRoots = [];
 	raw.lintRoots = [packagePath];
-	raw.typecheckRoots = [];
-	delete raw.typecheckCommand;
 	raw.qualityCommands = [];
 	raw.recommendationCommands = [];
 	raw.enabledChecks = {
 		...raw.enabledChecks,
-		type: false,
 		knip: false,
 		diff: false,
 		github: false,

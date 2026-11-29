@@ -37,7 +37,7 @@
 		"knip": "config/node_modules/.bin/knip",
 		"prettier": "config/node_modules/.bin/prettier"
 	},
-	"tsconfig": "tsconfig.json",
+	"tsconfig": "config/tsconfig.json",
 	"oneLineImports": true,
 	"prettierPrintWidth": 180,
 	"documentation": {
@@ -91,5 +91,5 @@
 	"autofix": {
 		"document": false
 	},
-	"skippedDirectories": [".agents/skills"]
+	"skippedDirectories": []
 }
