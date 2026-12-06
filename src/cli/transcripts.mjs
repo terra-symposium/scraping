@@ -43,6 +43,7 @@ if (args.includes('--help') || args.includes('-h')) {
  *
  * @return {string|undefined} The first matching option value, if supplied.
  */
+// @terra-test-source transcripts.get-option-value
 function getOptionValue(name) {
 	const prefix = `--${name}=`;
 	for (const arg of args) {
@@ -123,6 +124,7 @@ HELPERS
  *
  * @return {value is Record<string, unknown>} Whether the value is a non-array object.
  */
+// @terra-test-source transcripts.is-record
 function isRecord(value) {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -134,6 +136,7 @@ function isRecord(value) {
  *
  * @return {value is ExpectedMeeting} Whether the record satisfies the inventory contract.
  */
+// @terra-test-source transcripts.is-expected-meeting
 function isExpectedMeeting(v) {
 	if (
 		!isRecord(v) ||
@@ -158,6 +161,7 @@ function isExpectedMeeting(v) {
  *
  * @return {value is string[]} Whether the value is a string array.
  */
+// @terra-test-source transcripts.is-string-array
 function isStringArray(value) {
 	if (!Array.isArray(value)) return false;
 	for (const item of value) {
@@ -173,6 +177,7 @@ function isStringArray(value) {
  *
  * @return {string} Lowercase hexadecimal digest.
  */
+// @terra-test-source transcripts.hash
 function hash(bytes) {
 	return createHash('sha256').update(bytes).digest('hex');
 }
@@ -184,6 +189,7 @@ function hash(bytes) {
  *
  * @return {string} Lowercase slash-separated lookup key.
  */
+// @terra-test-source transcripts.norm-lookup
 function normLookup(value) {
 	return String(value).replaceAll('\\', '/').replace(/^\.\//, '').toLocaleLowerCase();
 }
@@ -195,6 +201,7 @@ function normLookup(value) {
  *
  * @return {string} Alphanumeric lowercase matching token.
  */
+// @terra-test-source transcripts.norm-match
 function normMatch(value) {
 	return String(value)
 		.toLocaleLowerCase()
@@ -209,6 +216,7 @@ function normMatch(value) {
  *
  * @return {Promise<{value: unknown, name: string|undefined, sha256: string|undefined}>} Parsed value and file provenance.
  */
+// @terra-test-source transcripts.read-json
 async function readJson(arg, label) {
 	if (!arg) return { value: undefined, name: undefined, sha256: undefined };
 	const fullPath = path.resolve(arg);
@@ -228,6 +236,7 @@ async function readJson(arg, label) {
  *
  * @return {number} Negative, zero, or positive according to numeric order.
  */
+// @terra-test-source transcripts.compare-weeks
 function compNums(l, r) {
 	return l - r;
 }
@@ -240,6 +249,7 @@ function compNums(l, r) {
  *
  * @return {number} Locale comparison result for the source paths.
  */
+// @terra-test-source transcripts.compare-sources
 function compSrcEntries(l, r) {
 	return l.source.localeCompare(r.source);
 }
@@ -251,6 +261,7 @@ function compSrcEntries(l, r) {
  *
  * @return {object} Status and matched source details for the requested meeting.
  */
+// @terra-test-source transcripts.expected-report
 function createExpectedMeetingReport(rawMeeting) {
 	const meeting = /** @type {ExpectedMeeting} */ (rawMeeting);
 	const week = Number(meeting.week);
@@ -281,6 +292,7 @@ function createExpectedMeetingReport(rawMeeting) {
  *
  * @return {boolean} Whether any configured token occurs in any transcript identifier.
  */
+// @terra-test-source transcripts.meeting-match
 function entryMatchesMeeting(entry, meeting) {
 	const configuredIds = [];
 	if (Array.isArray(meeting.matchAny)) configuredIds.push(...meeting.matchAny);
@@ -310,6 +322,7 @@ function entryMatchesMeeting(entry, meeting) {
  *
  * @return {{source: string, week: number|null, sha256: string}} Compact source provenance.
  */
+// @terra-test-source transcripts.matched-source
 function toMatchedSrc(entry) {
 	return { source: entry.source, week: entry.week ?? null, sha256: entry.sha256 };
 }
@@ -321,6 +334,7 @@ function toMatchedSrc(entry) {
  *
  * @return {object} Public fields written into one week report.
  */
+// @terra-test-source transcripts.report-file
 function toReportFile(entry) {
 	return {
 		name: entry.name,
@@ -343,6 +357,7 @@ function toReportFile(entry) {
  *
  * @return {string} Plain-text contents for the week file.
  */
+// @terra-test-source transcripts.render-week
 function renderWeekBody(unique, week) {
 	if (!unique.length)
 		return `No transcript file was assigned to Week ${String(week).padStart(2, '0')} in this run. See transcripts-manifest.json for unresolved files, expected meetings, and capture gaps.`;
@@ -358,6 +373,7 @@ function renderWeekBody(unique, week) {
  *
  * @return {string} Transcript section with source, digest, week evidence, and provenance.
  */
+// @terra-test-source transcripts.render-transcript
 function renderTranscript(entry) {
 	const metadataLines = [];
 	for (const [key, value] of Object.entries(entry.metadata)) metadataLines.push(fmtMetadataField(key, value));
@@ -378,6 +394,7 @@ function renderTranscript(entry) {
  *
  * @return {string} Human-readable key-value line.
  */
+// @terra-test-source transcripts.format-metadata
 function fmtMetadataField(key, value) {
 	return `${key}: ${Array.isArray(value) ? value.join(', ') : value}`;
 }
@@ -481,11 +498,13 @@ while (pendingDirs.length) {
 	if (typeof mapping.record?.recordingUrl === 'string' && mapping.record.recordingUrl) {
 		try {
 			const url = new URL(mapping.record.recordingUrl);
-			url.username = '';
-			url.password = '';
-			url.search = '';
-			url.hash = '';
-			metadata.recordingUrl = url.toString();
+			if (url.protocol === 'https:' || url.protocol === 'http:') {
+				url.username = '';
+				url.password = '';
+				url.search = '';
+				url.hash = '';
+				metadata.recordingUrl = url.toString();
+			}
 		} catch {
 			// Invalid mapping URLs are omitted from provenance metadata.
 		}
@@ -556,35 +575,32 @@ for (let week = 1; week <= weeks; week++) {
 	await writeFile(path.join(outputRoot, `Week-${String(week).padStart(2, '0')}.txt`), body.endsWith('\n') ? body : `${body}\n`);
 }
 await writeFile(path.join(outputRoot, 'transcripts-manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+// @terra-test-source transcripts.summarize-report
+function summarizeReport() {
+	let foundWeeks = 0;
+	const partialWeeks = [];
+	const missingWeeks = [];
+	let duplicates = 0;
+	for (const weekReport of report) {
+		if (weekReport.status === 'found') foundWeeks++;
+		if (weekReport.status === 'partial') partialWeeks.push(weekReport.week);
+		if (weekReport.status === 'missing') missingWeeks.push(weekReport.week);
+		duplicates += weekReport.duplicateSources.length;
+	}
+	const missingExpectedMeetings = [];
+	for (const meeting of manifest.missingExpectedMeetings) missingExpectedMeetings.push(meeting.id);
+	return {
+		output: outputRoot,
+		transcriptFiles: entries.length,
+		foundWeeks,
+		partialWeeks,
+		missingWeeks,
+		missingExpectedMeetings,
+		unmatchedSources: unmatchedSrcs.length,
+		readErrors: readErrs.length,
+		duplicates,
+	};
+}
+
 // Summarize written files and week states after the inventory completes.
-console.log(
-	JSON.stringify(
-		(() => {
-			let foundWeeks = 0;
-			const partialWeeks = [];
-			const missingWeeks = [];
-			let duplicates = 0;
-			for (const weekReport of report) {
-				if (weekReport.status === 'found') foundWeeks++;
-				if (weekReport.status === 'partial') partialWeeks.push(weekReport.week);
-				if (weekReport.status === 'missing') missingWeeks.push(weekReport.week);
-				duplicates += weekReport.duplicateSources.length;
-			}
-			const missingExpectedMeetings = [];
-			for (const meeting of manifest.missingExpectedMeetings) missingExpectedMeetings.push(meeting.id);
-			return {
-				output: outputRoot,
-				transcriptFiles: entries.length,
-				foundWeeks,
-				partialWeeks,
-				missingWeeks,
-				missingExpectedMeetings,
-				unmatchedSources: unmatchedSrcs.length,
-				readErrors: readErrs.length,
-				duplicates,
-			};
-		})(),
-		null,
-		2,
-	),
-);
+console.log(JSON.stringify(summarizeReport(), null, 2));

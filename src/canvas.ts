@@ -21,6 +21,7 @@ import type { CollectedItem } from './collection.js';
 /*//////////////////////////////////////////////////
 CONFIG
 //////////////////////////////////////////////////*/
+const CANVAS_REGEX = /^canvas-+/;
 
 /**
  * One file, page, or external link discovered in a Canvas module group.
@@ -145,6 +146,7 @@ const TEXT_EXTS = new Set([
  *
  * @return `undefined` so optional page transitions do not stop collection.
  */
+// @terra-test-source canvas.ignore-wait-failure
 function ignoreCanvasWaitFailure(): undefined {
 	return undefined;
 }
@@ -154,6 +156,7 @@ function ignoreCanvasWaitFailure(): undefined {
  *
  * @return `false` so a transient locator timeout does not make the page appear ready.
  */
+// @terra-test-source canvas.ignore-visibility-failure
 function ignoreCanvasVisibilityFailure(): false {
 	return false;
 }
@@ -161,6 +164,7 @@ function ignoreCanvasVisibilityFailure(): false {
 /**
  * Discards a progress or failure message when export logging is disabled.
  */
+// @terra-test-source canvas.ignore-log
 function ignoreCanvasLog(): void {}
 
 /*//////////////////////////////////////////////////
@@ -174,11 +178,23 @@ HELPERS
  *
  * @return The URL without credentials, query parameters, or fragment data.
  */
+// @terra-test-source canvas.safe-url
 export function safeCanvasUrl(value: string): string {
 	try {
 		return safeSourceUrl(value);
 	} catch {
-		return String(value).replace(/([?#]).*$/, '');
+		try {
+			const url = new URL(value);
+			url.username = '';
+			url.password = '';
+			url.search = '';
+			url.hash = '';
+			return url.href;
+		} catch {
+			return String(value)
+				.replace(/^([a-z][a-z\d+.-]*:\/\/)[^/?#\s]*@/iu, '$1[redacted]@')
+				.replace(/([?#]).*$/, '');
+		}
 	}
 }
 
@@ -189,6 +205,7 @@ export function safeCanvasUrl(value: string): string {
  *
  * @return Canonical `/courses/{course}/files/{file}` URL, when recognized.
  */
+// @terra-test-source canvas.file-url
 export function canvasFileUrl(value: string): string | undefined {
 	try {
 		const url = new URL(value);
@@ -206,6 +223,7 @@ export function canvasFileUrl(value: string): string | undefined {
  *
  * @return Download endpoint URL, or `undefined` when no Canvas file route exists.
  */
+// @terra-test-source canvas.download-url
 export function canvasFileDownloadUrl(value: string): string | undefined {
 	const base = canvasFileUrl(value);
 	return base ? `${base}/download?download_frd=1` : undefined;
@@ -218,9 +236,17 @@ export function canvasFileDownloadUrl(value: string): string | undefined {
  *
  * @return Lower-cased origin and normalized route, retaining a normalized fragment.
  */
+// @terra-test-source canvas.source-key
 export function canvasSourceKey(value: string): string {
 	const url = new URL(value);
-	const fragment = decodeURIComponent(url.hash.replace(/^#/, '')).trim().toLowerCase();
+	const rawFragment = url.hash.replace(/^#/, '');
+	let fragment: string;
+	try {
+		fragment = decodeURIComponent(rawFragment);
+	} catch {
+		fragment = rawFragment;
+	}
+	fragment = fragment.trim().toLowerCase();
 	const segments = url.pathname.split('/');
 	while (segments.length > 1 && segments.at(-1) === '') segments.pop();
 	return `${url.origin.toLowerCase()}${segments.join('/') || '/'}${fragment ? `#${fragment}` : ''}`;
@@ -234,6 +260,7 @@ export function canvasSourceKey(value: string): string {
  *
  * @return `true` when the response resembles a Canvas HTML preview, not a file.
  */
+// @terra-test-source canvas.preview-body
 export function isCanvasPreviewBody(body: Buffer, contentType: string): boolean {
 	if (!/html/i.test(contentType)) return false;
 	const head = body.subarray(0, 200_000).toString('utf8');
@@ -247,6 +274,7 @@ export function isCanvasPreviewBody(body: Buffer, contentType: string): boolean 
  *
  * @return Canonical `/courses/{course}` URL, or `undefined` for another route.
  */
+// @terra-test-source canvas.course-url
 export function canvasCourseUrl(value: string): string | undefined {
 	try {
 		const url = new URL(value);
@@ -264,6 +292,7 @@ export function canvasCourseUrl(value: string): string | undefined {
  *
  * @return Message text with each detected URL sanitized.
  */
+// @terra-test-source canvas.sanitize-message
 function sMsg(value: unknown): string {
 	return String(value).replace(/https?:\/\/[^\s"'<>]+/g, safeCanvasUrl);
 }
@@ -275,6 +304,7 @@ function sMsg(value: unknown): string {
  *
  * @return Lowercase ASCII name with a safe fallback.
  */
+// @terra-test-source canvas.safe-name
 function sName(value: string): string {
 	return (
 		value
@@ -295,8 +325,9 @@ function sName(value: string): string {
  *
  * @return Readable source slug with no leading `canvas-` label.
  */
+// @terra-test-source canvas.source-name
 function sourceName(value: string): string {
-	return sName(value).replace(/^canvas-+/, '') || 'resource';
+	return sName(value).replace(CANVAS_REGEX, '') || 'resource';
 }
 
 /**
@@ -306,11 +337,13 @@ function sourceName(value: string): string {
  *
  * @return Basename with unsupported characters removed and a safe fallback.
  */
+// @terra-test-source canvas.filename
 export function sanitizeCanvasFileName(value: string): string {
 	const norm = path.basename(value.replaceAll('\\', '/'));
 	const ext = path.extname(norm).toLowerCase();
 	const sExt = /^\.[a-z0-9]{1,10}$/.test(ext) ? ext : '';
-	const name = sName(sExt ? norm.slice(0, -sExt.length) : norm).replace(/^canvas-+/, '');
+	// hygiene-ignore single-use -- Keep filename normalization evaluated before the fallback and extension composition.
+	const name = sName(sExt ? norm.slice(0, -sExt.length) : norm).replace(CANVAS_REGEX, '');
 	return `${name || 'resource'}${sExt}`;
 }
 
@@ -322,11 +355,12 @@ export function sanitizeCanvasFileName(value: string): string {
  *
  * @return Body text without page chrome.
  */
+// @terra-test-source canvas.page-text
 export function sanitizeCanvasPageText(value: string, title: string): string {
 	const lines = value
 		.replaceAll('\u00a0', ' ')
 		.split(/\r?\n/u)
-		.filter(line => !/^\s*(?:skip to content|previous|next)\s*$/iu.test(line));
+		.filter(/* @terra-test-source canvas.page-text.filter */ line => !/^\s*(?:skip to content|previous|next)\s*$/iu.test(line));
 	while (lines.length && !lines[0].trim()) lines.shift();
 	if (lines[0]?.trim().toLocaleLowerCase() === title.trim().toLocaleLowerCase()) lines.shift();
 	return lines
@@ -344,6 +378,7 @@ export function sanitizeCanvasPageText(value: string, title: string): string {
  *
  * @return Filename with a content-type extension when one can be inferred.
  */
+// @terra-test-source canvas.infer-filename
 export function inferCanvasFileName(fileName: string, contentType: string): string {
 	const mime = contentType.toLowerCase().split(';')[0].trim();
 	const inferred = (
@@ -374,6 +409,7 @@ export function inferCanvasFileName(fileName: string, contentType: string): stri
  *
  * @return Decoded filename when one is present.
  */
+// @terra-test-source canvas.response-filename
 export function canvasResponseFileName(header?: string): string | undefined {
 	if (!header) return undefined;
 	const encoded = header
@@ -398,6 +434,7 @@ export function canvasResponseFileName(header?: string): string | undefined {
  *
  * @return HTTP response after resolving Canvas's intermediate download route.
  */
+// @terra-test-source canvas.download
 export async function downloadCanvasFile(request: APIRequestContext, value: string): Promise<APIResponse> {
 	let response = await request.get(canvasFileDownloadUrl(value) || value, { timeout: 60_000 });
 	const resolvedDownload = canvasFileDownloadUrl(response.url());
@@ -417,6 +454,7 @@ export async function downloadCanvasFile(request: APIRequestContext, value: stri
  *
  * @return Unique courses, filtered to semester-like titles unless all are requested.
  */
+// @terra-test-source canvas.discover-courses
 export async function discoverCanvasCourses(page: Page, initialUrl: string, options: { includeAllCourses?: boolean; dashboardScope?: boolean } = {}): Promise<CanvasCourse[]> {
 	await page.waitForLoadState('networkidle').catch(ignoreCanvasWaitFailure);
 	await page.locator('.ic-DashboardCard__link, .ic-DashboardCard a[href], a[href*="/courses/"]').first().waitFor({ state: 'attached', timeout: 15_000 }).catch(ignoreCanvasWaitFailure);
@@ -427,27 +465,30 @@ export async function discoverCanvasCourses(page: Page, initialUrl: string, opti
 	 *
 	 * @return Canonical course records extracted from those links.
 	 */
+	// @terra-test-source canvas.discover-courses.collect
 	async function collectCourses(selector: string): Promise<CanvasCourse[]> {
 		// Extracts canonical course links from Canvas elements in a browser page.
-		return page.locator(selector).evaluateAll(function (nodes: Element[]): CanvasCourse[] {
-			const courses: CanvasCourse[] = [];
-			for (const node of nodes) {
-				const link = node as HTMLAnchorElement;
-				const url = new URL(link.href);
-				const match = url.pathname.match(/^\/courses\/(\d+)\/?$/);
-				if (!match) continue;
-				courses.push({
-					title:
-						link.querySelector('[data-testid="dashboard-card-title"]')?.getAttribute('title')?.trim() ||
-						link.getAttribute('title')?.trim() ||
-						link.textContent?.trim() ||
-						link.getAttribute('aria-label')?.trim() ||
-						`Course ${match[1]}`,
-					url: `${url.origin}/courses/${match[1]}`,
-				});
-			}
-			return courses;
-		});
+		return page.locator(selector).evaluateAll(
+			/* @terra-test-source canvas.discover-courses.dom-reader */ function (nodes: Element[]): CanvasCourse[] {
+				const courses: CanvasCourse[] = [];
+				for (const node of nodes) {
+					const link = node as HTMLAnchorElement;
+					const url = new URL(link.href);
+					const match = url.pathname.match(/^\/courses\/(\d+)\/?$/);
+					if (!match) continue;
+					courses.push({
+						title:
+							link.querySelector('[data-testid="dashboard-card-title"]')?.getAttribute('title')?.trim() ||
+							link.getAttribute('title')?.trim() ||
+							link.textContent?.trim() ||
+							link.getAttribute('aria-label')?.trim() ||
+							`Course ${match[1]}`,
+						url: `${url.origin}/courses/${match[1]}`,
+					});
+				}
+				return courses;
+			},
+		);
 	}
 	const dashboardCourses = await collectCourses('.ic-DashboardCard__link[href]');
 	let found = dashboardCourses.length ? dashboardCourses : await collectCourses('a[href]');
@@ -476,31 +517,34 @@ export async function discoverCanvasCourses(page: Page, initialUrl: string, opti
  *
  * @return Module groups with resources classified as files, pages, or links.
  */
+// @terra-test-source canvas.module-groups
 export async function getCanvasModuleGroups(page: Page, matches: string[] = []): Promise<CanvasGroup[]> {
 	await page.locator('#context_modules').waitFor({ state: 'visible', timeout: 10_000 }).catch(ignoreCanvasWaitFailure);
 	// Extracts raw module headings and linked resources from Canvas DOM nodes.
-	const found = await page.locator('#context_modules .context_module').evaluateAll(function (nodes: Element[]): RawCanvasGroup[] {
-		const groups: RawCanvasGroup[] = [];
-		for (const node of nodes) {
-			const group: RawCanvasGroup = { title: node.querySelector('.name')?.textContent?.trim() || node.querySelector('h2')?.textContent?.trim() || '', items: [] };
-			for (const link of node.querySelectorAll<HTMLAnchorElement>('.ig-row a[href], .context_module_item a[href]')) {
-				group.items.push({ title: link.textContent?.trim() || 'Untitled resource', url: link.href, label: link.closest('.ig-row, .context_module_item')?.textContent || '' });
+	const found = await page.locator('#context_modules .context_module').evaluateAll(
+		/* @terra-test-source canvas.module-groups.dom-reader */ function (nodes: Element[]): RawCanvasGroup[] {
+			const groups: RawCanvasGroup[] = [];
+			for (const node of nodes) {
+				const group: RawCanvasGroup = { title: node.querySelector('.name')?.textContent?.trim() || node.querySelector('h2')?.textContent?.trim() || '', items: [] };
+				for (const link of node.querySelectorAll<HTMLAnchorElement>('.ig-row a[href], .context_module_item a[href]')) {
+					group.items.push({ title: link.textContent?.trim() || 'Untitled resource', url: link.href, label: link.closest('.ig-row, .context_module_item')?.textContent || '' });
+				}
+				for (const row of node.querySelectorAll<HTMLElement>('.ig-row, .context_module_item')) {
+					if (!row.querySelector || row.querySelector('a[href]')) continue;
+					const title = row.querySelector('.item_name, .ig-title, .title')?.textContent?.trim() || row.textContent?.trim() || '';
+					if (title && (/lock|unpublish|unavailable|not available/i.test(row.textContent || '') || row.querySelector('[aria-label*="Lock"], .icon-lock, .unpublished')))
+						group.items.push({
+							title,
+							url: `${new URL(location.pathname, location.origin).href}#locked-${row.getAttribute('data-item-id') || row.id || `${group.title}-${title}`.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+							label: row.textContent || '',
+							restricted: true,
+						});
+				}
+				groups.push(group);
 			}
-			for (const row of node.querySelectorAll<HTMLElement>('.ig-row, .context_module_item')) {
-				if (!row.querySelector || row.querySelector('a[href]')) continue;
-				const title = row.querySelector('.item_name, .ig-title, .title')?.textContent?.trim() || row.textContent?.trim() || '';
-				if (title && (/lock|unpublish|unavailable|not available/i.test(row.textContent || '') || row.querySelector('[aria-label*="Lock"], .icon-lock, .unpublished')))
-					group.items.push({
-						title,
-						url: `${new URL(location.pathname, location.origin).href}#locked-${row.getAttribute('data-item-id') || row.id || `${group.title}-${title}`.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-						label: row.textContent || '',
-						restricted: true,
-					});
-			}
-			groups.push(group);
-		}
-		return groups;
-	});
+			return groups;
+		},
+	);
 	const groups: CanvasGroup[] = [];
 	for (const group of found) {
 		if (matches.length) {
@@ -532,12 +576,13 @@ export async function getCanvasModuleGroups(page: Page, matches: string[] = []):
  *
  * @return Page text and file links found in its body.
  */
+// @terra-test-source canvas.read-page
 export async function readCanvasPage(page: Page, item: CanvasItem): Promise<{ text: string; files: CanvasItem[] }> {
 	await page.goto(item.url, { waitUntil: 'domcontentloaded' });
 	// Checks whether the current URL has left Canvas's transient module-item route.
 	await page
 		.waitForURL(
-			function (url: URL): boolean {
+			/* @terra-test-source canvas.read-page.route-check */ function (url: URL): boolean {
 				return !url.pathname.includes('/modules/items/');
 			},
 			{ timeout: 30_000 },
@@ -547,7 +592,7 @@ export async function readCanvasPage(page: Page, item: CanvasItem): Promise<{ te
 	// Detects readable Canvas body content while a page is loading.
 	await page
 		.waitForFunction(
-			function (): boolean {
+			/* @terra-test-source canvas.read-page.body-check */ function (): boolean {
 				for (const selector of ['#content', '#wiki_page_show .show-content', '.show-content', 'main']) {
 					for (const el of document.querySelectorAll(selector)) {
 						if (el.textContent?.trim()) return true;
@@ -560,42 +605,47 @@ export async function readCanvasPage(page: Page, item: CanvasItem): Promise<{ te
 		)
 		.catch(ignoreCanvasWaitFailure);
 	// Reads the most complete Canvas page body after removing navigation and application chrome.
-	const captured = await page.evaluate(function (): { text: string; links: RawCanvasLink[] } {
-		const selectors = ['#wiki_page_show .user_content', '.show-content .user_content', '#wiki_page_show .show-content', '.show-content', 'main', '#content'];
-		const chrome = [
-			'nav',
-			'aside',
-			'header',
-			'footer',
-			'[role="navigation"]',
-			'[aria-label="Breadcrumb"]',
-			'#left-side',
-			'#right-side',
-			'#breadcrumbs',
-			'.ic-app-header',
-			'.ic-app-nav-toggle-and-crumbs',
-			'.module-sequence-footer',
-			'.course-menu',
-			'.page-action-list',
-		];
-		let best = { text: '', links: [] as RawCanvasLink[] };
-		const seen = new Set<HTMLElement>();
-		for (const selector of selectors) {
-			for (const element of document.querySelectorAll<HTMLElement>(selector)) {
-				if (seen.has(element) || element.getBoundingClientRect().height <= 0) continue;
-				seen.add(element);
-				const clone = element.cloneNode(true) as HTMLElement;
-				for (const node of clone.querySelectorAll(chrome.join(','))) node.remove();
-				const text = clone.innerText?.trim() || clone.textContent?.trim() || '';
-				if (text.length <= best.text.length) continue;
-				best = {
-					text,
-					links: Array.from(clone.querySelectorAll<HTMLAnchorElement>('a[href]'), link => ({ title: link.innerText.trim() || link.textContent?.trim() || '', url: link.href })),
-				};
+	const captured = await page.evaluate(
+		/* @terra-test-source canvas.read-page.capture */ function (): { text: string; links: RawCanvasLink[] } {
+			const selectors = ['#wiki_page_show .user_content', '.show-content .user_content', '#wiki_page_show .show-content', '.show-content', 'main', '#content'];
+			const chrome = [
+				'nav',
+				'aside',
+				'header',
+				'footer',
+				'[role="navigation"]',
+				'[aria-label="Breadcrumb"]',
+				'#left-side',
+				'#right-side',
+				'#breadcrumbs',
+				'.ic-app-header',
+				'.ic-app-nav-toggle-and-crumbs',
+				'.module-sequence-footer',
+				'.course-menu',
+				'.page-action-list',
+			];
+			let best = { text: '', links: [] as RawCanvasLink[] };
+			const seen = new Set<HTMLElement>();
+			for (const selector of selectors) {
+				for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+					if (seen.has(element) || element.getBoundingClientRect().height <= 0) continue;
+					seen.add(element);
+					const clone = element.cloneNode(true) as HTMLElement;
+					for (const node of clone.querySelectorAll(chrome.join(','))) node.remove();
+					const text = clone.innerText?.trim() || clone.textContent?.trim() || '';
+					if (text.length <= best.text.length) continue;
+					best = {
+						text,
+						links: Array.from(
+							clone.querySelectorAll<HTMLAnchorElement>('a[href]'),
+							/* @terra-test-source canvas.read-page.link-map */ link => ({ title: link.innerText.trim() || link.textContent?.trim() || '', url: link.href }),
+						),
+					};
+				}
 			}
-		}
-		return best;
-	});
+			return best;
+		},
+	);
 	const bodyText = sanitizeCanvasPageText(captured.text, item.title);
 	if (!bodyText) throw new Error(`Canvas page returned no readable content after redirect to ${safeCanvasUrl(page.url())}.`);
 	const seen = new Set<string>();
@@ -617,14 +667,15 @@ export async function readCanvasPage(page: Page, item: CanvasItem): Promise<{ te
  *
  * @return Whether the page contains source material beyond its shell.
  */
+// @terra-test-source canvas.page-content
 export function hasCanvasPageContent(text: string, title: string): boolean {
 	return text
 		.split('\n\n')
 		.slice(1)
 		.join('\n\n')
 		.split('\n')
-		.map(line => line.trim())
-		.some(line => line && line !== title && line !== 'Previous' && line !== 'Next');
+		.map(/* @terra-test-source canvas.page-content.trim-map */ line => line.trim())
+		.some(/* @terra-test-source canvas.page-content.has-material */ line => line && line !== title && line !== 'Previous' && line !== 'Next');
 }
 
 /**
@@ -634,6 +685,7 @@ export function hasCanvasPageContent(text: string, title: string): boolean {
  *
  * @return Local text and attachment records, source links, and any item errors.
  */
+// @terra-test-source canvas.scrape-group
 export async function scrapeCanvasGroup(options: {
 	page: Page;
 	request: APIRequestContext;
@@ -689,9 +741,10 @@ export async function scrapeCanvasGroup(options: {
 				entry.localPath = pagePath;
 				entry.status = 'captured';
 				entry.reason = null;
-				items.push(...content.files.map(file => ({ ...file, parentSourceId: srcId })));
+				items.push(...content.files.map(/* @terra-test-source canvas.scrape-group.page-attachments */ file => ({ ...file, parentSourceId: srcId })));
 			} else if (item.type === 'file') {
 				const src = canvasFileUrl(item.url);
+				// hygiene-ignore single-use -- Parse the URL once before branching so malformed URLs retain the same failure point.
 				const isModuleItem = /^\/courses\/\d+\/modules\/items\/\d+\/?$/.test(new URL(item.url).pathname);
 				if (!src && isModuleItem) {
 					// Canvas module file rows may route to a content page that hosts the actual downloads.
@@ -703,7 +756,7 @@ export async function scrapeCanvasGroup(options: {
 					entry.localPath = pagePath;
 					entry.status = 'captured';
 					entry.reason = null;
-					items.push(...content.files.map(file => ({ ...file, parentSourceId: srcId })));
+					items.push(...content.files.map(/* @terra-test-source canvas.scrape-group.module-attachments */ file => ({ ...file, parentSourceId: srcId })));
 					continue;
 				}
 				if (downloaded.has(identity)) {
@@ -763,6 +816,7 @@ export async function scrapeCanvasGroup(options: {
  *
  * @return Captured module groups for the course.
  */
+// @terra-test-source canvas.scrape-course
 export async function scrapeCanvasCourse(options: ScrapeCanvasCourseOptions): Promise<ExportedGroup[]> {
 	const { page, request, course } = options;
 	const log = options.log || ignoreCanvasLog;
@@ -785,6 +839,7 @@ export async function scrapeCanvasCourse(options: ScrapeCanvasCourseOptions): Pr
  *
  * @return HTTP or HTTPS URL without credentials, query parameters, or fragment data.
  */
+// @terra-test-source canvas.normalize-url
 export function normalizeCanvasUrl(value: string): string {
 	const url = new URL(value);
 	if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Canvas URL must use HTTP or HTTPS.');
@@ -802,6 +857,7 @@ export function normalizeCanvasUrl(value: string): string {
  *
  * @return `true` when the page is authenticated and has usable course content.
  */
+// @terra-test-source canvas.ready
 export async function isCanvasReady(page: Page): Promise<boolean> {
 	if (/\/(?:login|saml|auth)(?:\/|$)/i.test(new URL(page.url()).pathname)) return false;
 	if (await page.locator('#context_modules').isVisible({ timeout: 1_000 }).catch(ignoreCanvasVisibilityFailure)) return true;
@@ -822,6 +878,7 @@ export async function isCanvasReady(page: Page): Promise<boolean> {
  *
  * @return Written export directory, manifest data, and sanitized log messages.
  */
+// @terra-test-source canvas.scrape
 export async function scrapeCanvas(options: CanvasScrapeOptions): Promise<CanvasScrapeResult> {
 	const src = normalizeCanvasUrl(options.canvasUrl);
 	const output = path.resolve(options.output || path.join(os.homedir(), 'Downloads', 'canvas-export'));
@@ -833,13 +890,14 @@ export async function scrapeCanvas(options: CanvasScrapeOptions): Promise<Canvas
 	 * @param msg - Progress or error text before URL sanitization.
 	 * @param failure - Whether this message represents an export failure.
 	 */
+	// @terra-test-source canvas.scrape.log
 	function log(msg: string, failure = false): void {
 		const line = '[canvas-export] ' + sMsg(msg);
 		logs.push(line);
 		// Writes a message through the default export logger.
 		(
 			options.log ||
-			function (msg: string, failure = false): void {
+			/* @terra-test-source canvas.scrape.default-log */ function (msg: string, failure = false): void {
 				if (failure) console.error(msg);
 				else console.log(msg);
 			}
@@ -855,7 +913,7 @@ export async function scrapeCanvas(options: CanvasScrapeOptions): Promise<Canvas
 			interactive: options.interactive ?? headed,
 			timeoutMs: 15 * 60_000,
 			createSession: options.createSession,
-			open: async (context: import('playwright').BrowserContext): Promise<Page> => {
+			/* @terra-test-source canvas.scrape.open-page */ open: async (context: import('playwright').BrowserContext): Promise<Page> => {
 				const page = await context.newPage();
 				await page.goto(src, { waitUntil: 'domcontentloaded' });
 				const directCourse = canvasCourseUrl(src);
@@ -863,7 +921,7 @@ export async function scrapeCanvas(options: CanvasScrapeOptions): Promise<Canvas
 				return page;
 			},
 			isReady: isCanvasReady,
-			onInteractiveStart: () => log('complete Canvas sign-in in the opened browser; session state is stored outside this repository'),
+			/* @terra-test-source canvas.scrape.interactive-start */ onInteractiveStart: () => log('complete Canvas sign-in in the opened browser; session state is stored outside this repository'),
 			authenticationRequiredMessage: 'Canvas sign-in is required. Rerun with --headed to sign in through a visible browser.',
 		});
 		const page = session.value;

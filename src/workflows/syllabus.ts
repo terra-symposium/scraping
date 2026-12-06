@@ -190,6 +190,7 @@ export type NormalizedSyllabusDocument = {
  *
  * @return The prepared Playwright page.
  */
+// @terra-test-source syllabus.prepare-page
 export async function prepareAustralianSyllabusPage(page: Page, state: AustralianSyllabusState, options: PrepareAustralianSyllabusPageOptions = {}): Promise<Page> {
 	const src = AUSTRALIAN_SYLLABUS_SOURCES[state];
 	if (!src) throw new Error(`No curriculum source is configured for ${state}.`);
@@ -217,7 +218,10 @@ export async function prepareAustralianSyllabusPage(page: Page, state: Australia
 		.locator('.tree-picker-id-content input')
 		.first()
 		.check({ force: true })
-		.catch(() => undefined);
+		.catch(
+			// @terra-test-source syllabus.prepare-optional-content-check
+			() => undefined,
+		);
 	return page;
 }
 
@@ -228,6 +232,7 @@ export async function prepareAustralianSyllabusPage(page: Page, state: Australia
  *
  * @return Safe filename with a fallback when the suggestion becomes empty.
  */
+// @terra-test-source syllabus.safe-filename
 function sFileName(value: string): string {
 	const characters = [];
 	for (const character of path.basename(value.replaceAll('\\', '/'))) {
@@ -250,6 +255,7 @@ function sFileName(value: string): string {
  *
  * @return Locale comparison result for the entry names.
  */
+// @terra-test-source syllabus.compare-archive-entries
 function compArchiveEntryNames(l: { entryName: string }, r: { entryName: string }): number {
 	return l.entryName.localeCompare(r.entryName);
 }
@@ -261,19 +267,26 @@ function compArchiveEntryNames(l: { entryName: string }, r: { entryName: string 
  *
  * @return `true` when the page is public and has readable body text.
  */
+// @terra-test-source syllabus.page-ready
 export async function isAustralianSyllabusPageReady(page: Page): Promise<boolean> {
 	if (/login|saml|auth|signin/i.test(new URL(page.url()).pathname)) return false;
 	if (
 		!(await page
 			.locator('body')
 			.isVisible({ timeout: 1_000 })
-			.catch(() => false))
+			.catch(
+				// @terra-test-source syllabus.page-ready.visibility-error
+				() => false,
+			))
 	)
 		return false;
 	const text = await page
 		.locator('body')
 		.innerText()
-		.catch(() => '');
+		.catch(
+			// @terra-test-source syllabus.page-ready.text-error
+			() => '',
+		);
 	return text.trim().length > 0 && !/sign in to continue|authentication required/i.test(text.slice(0, 2_000));
 }
 
@@ -284,10 +297,17 @@ export async function isAustralianSyllabusPageReady(page: Page): Promise<boolean
  *
  * @return Local filename, path, jurisdiction, and safe source URL.
  */
+// @terra-test-source syllabus.fetch
 export async function fetchAustralianSyllabus(options: FetchAustralianSyllabusOptions): Promise<FetchedAustralianSyllabus> {
 	const src = AUSTRALIAN_SYLLABUS_SOURCES[options.state];
 	if (!src) throw new Error(`No curriculum source is configured for ${options.state}.`);
 	const timeoutMs = options.timeoutMs || 30_000;
+	// @terra-test-source syllabus.fetch.open-page
+	const openPage = async (context: import('playwright').BrowserContext): Promise<Page> => {
+		const page = await context.newPage();
+		await page.goto(src.url, { waitUntil: 'domcontentloaded' });
+		return page;
+	};
 	const session = await authenticateWorkflow<Page>({
 		sessionName: `syllabus-${options.state.toLowerCase()}`,
 		storageStatePath: options.storageStatePath || resolveWorkflowStorageStatePath(`syllabus-${options.state.toLowerCase()}`),
@@ -295,11 +315,7 @@ export async function fetchAustralianSyllabus(options: FetchAustralianSyllabusOp
 		interactive: options.interactive ?? options.headed ?? false,
 		timeoutMs: options.timeoutMs || 15 * 60_000,
 		createSession: options.createSession,
-		open: async (context: import('playwright').BrowserContext): Promise<Page> => {
-			const page = await context.newPage();
-			await page.goto(src.url, { waitUntil: 'domcontentloaded' });
-			return page;
-		},
+		open: openPage,
 		isReady: isAustralianSyllabusPageReady,
 		onInteractiveStart: options.onInteractiveStart,
 		authenticationRequiredMessage: 'The curriculum page requires sign-in. Retry with a headed interactive session.',
@@ -307,9 +323,12 @@ export async function fetchAustralianSyllabus(options: FetchAustralianSyllabusOp
 	try {
 		const page = await prepareAustralianSyllabusPage(session.value, options.state, options);
 		const [download] = await Promise.all([
-			page.waitForEvent('download', { timeout: timeoutMs }).catch((cause: unknown) => {
-				throw new Error(`The ${options.state} curriculum page did not start a Word download.`, { cause });
-			}),
+			page.waitForEvent('download', { timeout: timeoutMs }).catch(
+				// @terra-test-source syllabus.fetch.download-error
+				(cause: unknown) => {
+					throw new Error(`The ${options.state} curriculum page did not start a Word download.`, { cause });
+				},
+			),
 			page.getByRole('button', { name: /download as word/i }).click({ timeout: timeoutMs }),
 		]);
 		const fileName = sFileName(options.fileName || download.suggestedFilename());
@@ -348,6 +367,7 @@ export async function fetchAustralianSyllabus(options: FetchAustralianSyllabusOp
  *
  * @return Absolute path and source information for the resulting Word document.
  */
+// @terra-test-source syllabus.normalize-document
 export async function normalizeSyllabusDocument(file: string, options: NormalizeSyllabusDocumentOptions = {}): Promise<NormalizedSyllabusDocument> {
 	const srcPath = path.resolve(file);
 	await access(srcPath);

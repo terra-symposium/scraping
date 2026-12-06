@@ -8,9 +8,12 @@ IMPORTS
 
 // API
 import { fetchAustralianSyllabus } from '../workflows/syllabus.js';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 // DATA
 import { AUSTRALIAN_SYLLABUS_SOURCES } from '../workflows/syllabus.js';
+import { parseSyllabusFetchOptions } from './options.js';
 
 // TYPES
 import type { AustralianSyllabusState } from '../workflows/syllabus.js';
@@ -21,27 +24,26 @@ CONFIG
 
 const args = process.argv.slice(2);
 
-/**
- * Reads either supported form of a named command-line option.
- *
- * @param name Option name without its leading dashes.
- *
- * @return The option value when supplied, otherwise `undefined`.
- */
-function option(name: string): string | undefined {
-	const prefix = `--${name}=`;
-	for (const arg of args) if (arg.startsWith(prefix)) return arg.slice(prefix.length);
-	const index = args.indexOf(`--${name}`);
-	return index >= 0 ? args[index + 1] : undefined;
-}
-
 /*//////////////////////////////////////////////////
 HELPERS
 //////////////////////////////////////////////////*/
 
-try {
-	if (args.includes('--help') || args.includes('-h'))
-		console.log(`Usage: syllabus-fetch --state=NSW [options]
+/* @terra-test-source cli.syllabus.run */
+export async function runSyllabusCli(
+	cliArgs: string[],
+	dependencies: {
+		fetchSyllabus?: typeof fetchAustralianSyllabus;
+		log?: (...values: unknown[]) => void;
+		error?: (...values: unknown[]) => void;
+	} = {},
+): Promise<number> {
+	const fetchSyllabus = dependencies.fetchSyllabus ?? fetchAustralianSyllabus;
+	const log = dependencies.log ?? console.log;
+	const error = dependencies.error ?? console.error;
+
+	try {
+		if (cliArgs.includes('--help') || cliArgs.includes('-h'))
+			log(`Usage: syllabus-fetch --state=NSW [options]
 States: ${Object.keys(AUSTRALIAN_SYLLABUS_SOURCES).join(', ')}
 Options:
   --output=DIR                Download directory
@@ -52,29 +54,28 @@ Options:
   --storage-state=PATH        Playwright state file; defaults outside the repository
   --timeout=MS                Download-control timeout (default: 30000)
   --help                      Show this help`);
-	else {
-		const state = option('state')?.toUpperCase() as AustralianSyllabusState | undefined;
-		if (!state || !(state in AUSTRALIAN_SYLLABUS_SOURCES)) throw new Error('A supported jurisdiction is required. Run syllabus-fetch --help for usage.');
-		const timeoutMs = Number(option('timeout'));
-		console.log(
-			JSON.stringify(
-				await fetchAustralianSyllabus({
-					state,
-					outputDirectory: option('output'),
-					fileName: option('file-name'),
-					syllabusName: option('syllabus-name'),
-					headed: args.includes('--headed'),
-					interactive: args.includes('--interactive') || args.includes('--headed'),
-					storageStatePath: option('storage-state'),
-					...(Number.isSafeInteger(timeoutMs) && timeoutMs > 0 ? { timeoutMs } : {}),
-					onInteractiveStart: () => console.log('Complete sign-in in the visible browser window.'),
-				}),
-				null,
-				2,
-			),
-		);
+		else {
+			const options = parseSyllabusFetchOptions(cliArgs);
+			const state = options.state as AustralianSyllabusState | undefined;
+			if (!state || !(state in AUSTRALIAN_SYLLABUS_SOURCES)) throw new Error('A supported jurisdiction is required. Run syllabus-fetch --help for usage.');
+			log(
+				JSON.stringify(
+					await fetchSyllabus({
+						...options,
+						state,
+						/* @terra-test-source cli.syllabus.interactive-notice */
+						onInteractiveStart: () => log('Complete sign-in in the visible browser window.'),
+					}),
+					null,
+					2,
+				),
+			);
+		}
+		return 0;
+	} catch (err: unknown) {
+		error(err instanceof Error ? err.message : String(err));
+		return 1;
 	}
-} catch (err: unknown) {
-	console.error(err instanceof Error ? err.message : String(err));
-	process.exitCode = 1;
 }
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) process.exitCode = await runSyllabusCli(args);
