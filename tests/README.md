@@ -33,7 +33,7 @@ tests/
 ├── syllabus.test.mjs      # course export workflow
 ├── transcripts.test.mjs   # transcript inventory and mapping
 ├── tooling.test.mjs       # Quality runner integration
-└── results/               # report.xlsx, report.pptx, run.json
+└── results/               # report.xlsx and report.pptx only
 ```
 
 ## Test levels
@@ -75,7 +75,7 @@ pnpm test
 pnpm exec test-runner run --manifest config/tests.json --suites canvas
 ```
 
-The package test command builds first, validates suite ownership through `@terra-symposium/testing`, then runs each suite through `scripts/test-support/record-suite.mjs`. The wrapper captures TAP case identities and updates the canonical `tests/results/report.xlsx`, `tests/results/report.pptx`, and `tests/results/run.json`. Each suite replaces its own test-file records and preserves all other domains. Reporting 0.8.1 groups workbook tabs by `file`, so the local adapter temporarily keys rows by `domain`, stores the original file path in the row's source/group column, and leaves `run.json` identities unchanged. The deck receives only screenshot-backed or explicitly visual cases; logic-only cases stay in the workbook, and a no-browser run emits one informational empty deck. The reporter suite verifies domain tabs, screenshot-only slides, and retention after partial updates. Test fixtures should use temporary directories and clean them up.
+The package test command builds first, validates suite ownership through `@terra-symposium/testing`, then runs each suite through `scripts/test-support/record-suite.mjs`. The wrapper captures TAP case identities and updates exactly two durable files: `tests/results/report.xlsx` and `tests/results/report.pptx`. The workbook's very-hidden `_TestState` sheet holds the keyed merge ledger; each suite replaces only its own test-file records and preserves all other domains. Reporting 0.8.1 groups workbook tabs by `file`, so the local adapter temporarily keys rows by `domain` and stores each original test path in the row's source/group column. A legacy `run.json` is read only during migration and removed after both canonical reports are safely written. The deck receives only screenshot-backed or explicitly visual cases; logic-only cases stay in the workbook, and a no-browser run emits one informational empty deck. The reporter suite verifies domain tabs, screenshot-only slides, and retention after partial updates. Test fixtures should use temporary directories and clean them up.
 
 The TAP adapter drops enclosing `type: suite` summaries and emits one row per test case. It removes TAP skip and deferred-test directives from titles, maps both outcomes to `skipped` with zero duration when timing is absent, and preserves failure diagnostics. Test those distinctions before changing TAP parsing; otherwise summaries can inflate the ledger or non-running cases can be reported as passed.
 
