@@ -9,29 +9,35 @@ IMPORTS
 
 // API
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import fsPromises from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
+import { syncBuiltinESMExports } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { URL } from 'node:url';
-import { acquireWorkflowSlot, resolveWorkerCount, runQueued } from '../dist/workflows/parallel.js';
+import { acquireWorkflowSlot, resolveWorkerCount, runQueued } from '@terra-symposium/scraping/workflows/parallel';
 
 // Confirms worker-count overrides keep their documented precedence and validation.
 /*//////////////////////////////////////////////////
 TESTS
 //////////////////////////////////////////////////*/
 
+// @terra-test-id parallel.resolve-worker-count
 test('worker count resolves CLI, domain, environment, and fallback values', () => {
 	assert.equal(resolveWorkerCount(3, 'courses', { argv: ['node', 'script', '--workers=2'], env: { PW_COURSES_WORKERS: '4' } }), 2);
 	assert.equal(resolveWorkerCount(3, 'courses', { argv: ['node', 'script', '--workers', '5'], env: { PW_COURSES_WORKERS: '4' } }), 5);
 	assert.equal(resolveWorkerCount(3, 'courses', { argv: ['node', 'script'], env: { PW_COURSES_WORKERS: '4', PW_WORKERS: '6' } }), 4);
 	assert.equal(resolveWorkerCount(3, undefined, { argv: ['node', 'script'], env: { PW_WORKERS: '0' } }), 3);
+	assert.equal(resolveWorkerCount(3, undefined, { argv: ['node', 'script', '--workers', '1.5'], env: { PW_WORKERS: '2.5' } }), 3);
+	assert.equal(resolveWorkerCount(9, 'courses', { argv: ['node', 'script'], env: { PW_COURSES_WORKERS: '9007199254740992', PW_WORKERS: '4' } }), 4);
 	assert.equal(resolveWorkerCount(0, undefined, { argv: ['node', 'script'], env: {} }), 1);
 });
 // Verifies queue workers respect their limit and return failures in input order.
+// @terra-test-id parallel.run-queued
 test('queued work stays bounded and sorts worker failures by input index', async () => {
 	let aWorkers = 0;
 	let maxWorkers = 0;
@@ -56,6 +62,7 @@ test('queued work stays bounded and sorts worker failures by input index', async
 	);
 });
 // Confirms a workflow slot can be cancelled while occupied and released more than once.
+// @terra-test-id parallel.acquire-slot
 test('workflow slots release idempotently and honor cancellation', async () => {
 	const dir = await mkdtemp(path.join(os.tmpdir(), 'workflow-slot-'));
 	try {
@@ -63,6 +70,9 @@ test('workflow slots release idempotently and honor cancellation', async () => {
 		const controller = new globalThis.AbortController();
 		controller.abort(new Error('cancelled'));
 		await assert.rejects(acquireWorkflowSlot({ name: 'parallel-test', size: 1, directory: dir, signal: controller.signal }), /cancelled/u);
+		const reasonlessController = new globalThis.AbortController();
+		reasonlessController.abort(null);
+		await assert.rejects(acquireWorkflowSlot({ name: 'parallel-test', size: 1, directory: dir, signal: reasonlessController.signal }), /Workflow slot acquisition was aborted/u);
 		await release();
 		await release();
 		await (
@@ -73,6 +83,154 @@ test('workflow slots release idempotently and honor cancellation', async () => {
 	}
 });
 
+// @terra-test-id parallel.chmod-unsupported
+test('workflow slots remain usable when the platform cannot chmod its lock directory', async t => {
+	const dir = await mkdtemp(path.join(os.tmpdir(), 'workflow-slot-chmod-unsupported-'));
+	t.mock.method(fsPromises, 'chmod', async () => {
+		throw Object.assign(new Error('chmod is unsupported'), { code: 'ENOTSUP' });
+	});
+	syncBuiltinESMExports();
+	try {
+		const release = await acquireWorkflowSlot({ name: 'chmod-unsupported-test', size: 1, directory: dir });
+		const lockPath = path.join(dir, '0.lock');
+		assert.equal(await readFile(lockPath, 'utf8'), `${process.pid}\n`);
+		await release();
+		await assert.rejects(readFile(lockPath), { code: 'ENOENT' });
+	} finally {
+		t.mock.restoreAll();
+		syncBuiltinESMExports();
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+// @terra-test-id parallel.reject-invalid-pool-size
+test('workflow slot rejects invalid pool sizes before creating its lock directory', async () => {
+	const root = await mkdtemp(path.join(os.tmpdir(), 'workflow-slot-invalid-size-'));
+	const dir = path.join(root, 'locks');
+	try {
+		for (const size of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, Number.NaN, Number.POSITIVE_INFINITY]) {
+			await assert.rejects(acquireWorkflowSlot({ name: 'invalid-size-test', size, directory: dir }), /Workflow slot size must be a positive integer/u);
+		}
+		await assert.rejects(access(dir), { code: 'ENOENT' });
+	} finally {
+		await rm(root, { recursive: true, force: true });
+	}
+});
+
+// @terra-test-id parallel.acquire-slot-wait-abort
+test('workflow slot waiting stops promptly when its abort signal fires', async () => {
+	const dir = await mkdtemp(path.join(os.tmpdir(), 'workflow-slot-wait-abort-'));
+	try {
+		const release = await acquireWorkflowSlot({ name: 'parallel-wait-abort', size: 1, directory: dir, pollMs: 1_000 });
+		const controller = new globalThis.AbortController();
+		const waiting = acquireWorkflowSlot({ name: 'parallel-wait-abort', size: 1, directory: dir, pollMs: 1_000, signal: controller.signal });
+		await delay(20);
+		controller.abort(new Error('cancelled while waiting'));
+		await assert.rejects(waiting, /cancelled while waiting/u);
+		await release();
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+// @terra-test-id parallel.reclaim-lock
+test('workflow slots reclaim malformed lock records before acquiring a slot', { timeout: 2_000 }, async () => {
+	const dir = await mkdtemp(path.join(os.tmpdir(), 'workflow-stale-lock-'));
+	const lockPath = path.join(dir, '0.lock');
+	try {
+		await writeFile(lockPath, 'not-a-process-id\n');
+		// hygiene-ignore single-use -- Keep acquisition and release explicit around lock ownership assertions.
+		const release = await acquireWorkflowSlot({ name: 'stale-lock-test', size: 1, directory: dir, pollMs: 1 });
+		assert.equal(await readFile(lockPath, 'utf8'), `${process.pid}\n`);
+		await release();
+		await assert.rejects(readFile(lockPath), { code: 'ENOENT' });
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+// @terra-test-id parallel.acquire-slot-partial-lock-cleanup
+test('workflow slot acquisition closes and removes a lock when writing its owner fails', async t => {
+	const dir = await mkdtemp(path.join(os.tmpdir(), 'workflow-slot-write-failure-'));
+	const lockPath = path.join(dir, '0.lock');
+	const writeError = new Error('could not write lock owner');
+	let closeCount = 0;
+	const originalOpen = fsPromises.open;
+	t.mock.method(fsPromises, 'open', async (filePath, ...args) => {
+		const handle = await originalOpen(filePath, ...args);
+		if (String(filePath) !== lockPath) return handle;
+		return {
+			writeFile: async () => {
+				throw writeError;
+			},
+			close: async () => {
+				closeCount++;
+				await handle.close();
+			},
+		};
+	});
+	syncBuiltinESMExports();
+	try {
+		await assert.rejects(acquireWorkflowSlot({ name: 'write-failure-test', size: 1, directory: dir }), error => error === writeError);
+		assert.equal(closeCount, 1);
+		await assert.rejects(readFile(lockPath), { code: 'ENOENT' });
+	} finally {
+		t.mock.restoreAll();
+		syncBuiltinESMExports();
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+// @terra-test-id parallel.reclaim-dead-process
+test('workflow slots reclaim a lock owned by an exited process', { timeout: 2_000 }, async () => {
+	const dir = await mkdtemp(path.join(os.tmpdir(), 'workflow-dead-lock-'));
+	const lockPath = path.join(dir, '0.lock');
+	try {
+		const staleWorker = spawn(process.execPath, ['-e', 'process.exit(0)'], { stdio: 'ignore' });
+		const deadPid = await new Promise((resolve, reject) => {
+			staleWorker.once('error', reject);
+			staleWorker.once('exit', () => resolve(staleWorker.pid));
+		});
+		assert.ok(deadPid);
+		await writeFile(lockPath, `${deadPid}\n`);
+
+		const release = await acquireWorkflowSlot({ name: 'dead-lock-test', size: 1, directory: dir, pollMs: 1 });
+		assert.equal(await readFile(lockPath, 'utf8'), `${process.pid}\n`);
+		await release();
+		await assert.rejects(readFile(lockPath), { code: 'ENOENT' });
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+// @terra-test-id parallel.preserve-inaccessible-lock
+test('workflow slots preserve locks owned by a process that cannot be probed', async t => {
+	const dir = await mkdtemp(path.join(os.tmpdir(), 'workflow-inaccessible-lock-'));
+	const lockPath = path.join(dir, '0.lock');
+	const controller = new globalThis.AbortController();
+	let markProbed;
+	const probed = new Promise(resolve => {
+		markProbed = resolve;
+	});
+	t.mock.method(process, 'kill', () => {
+		markProbed();
+		throw Object.assign(new Error('permission denied'), { code: 'EPERM' });
+	});
+	try {
+		await writeFile(lockPath, '42424242\n');
+		const waiting = acquireWorkflowSlot({ name: 'inaccessible-lock-test', size: 1, directory: dir, pollMs: 1_000, signal: controller.signal });
+		await probed;
+		assert.equal(await readFile(lockPath, 'utf8'), '42424242\n');
+		controller.abort(new Error('stop after lock check'));
+		await assert.rejects(waiting, /stop after lock check/u);
+		assert.equal(await readFile(lockPath, 'utf8'), '42424242\n');
+	} finally {
+		t.mock.restoreAll();
+		await rm(dir, { recursive: true, force: true });
+	}
+});
+
+// @terra-test-id parallel.cross-process-lock
 test('workflow slots serialize acquisitions across processes', async () => {
 	const root = await mkdtemp(path.join(os.tmpdir(), 'workflow-process-lock-'));
 	// hygiene-ignore single-use -- Both child workers receive the same lock directory captured before launch.
