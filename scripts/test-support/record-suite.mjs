@@ -128,7 +128,31 @@ export const updateReports = async ({ outputRoot, domain, file, results }) => {
 	fs.mkdirSync(outputRoot, { recursive: true });
 	const statePath = path.join(outputRoot, 'run.json');
 	let previous = { featureFiles: [], projects: [], results: [], runDiagnostics: [] };
-	if (fs.existsSync(statePath)) previous = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+	const reportPath = path.join(outputRoot, 'report.xlsx');
+	if (fs.existsSync(reportPath)) {
+		const existing = new ExcelJS.Workbook();
+		await existing.xlsx.readFile(reportPath);
+		const stateSheet = existing.getWorksheet('_TestState');
+		if (stateSheet) {
+			const metadata = JSON.parse(String(stateSheet.getCell('A2').value || 'null'));
+			if (!metadata || !Array.isArray(metadata.featureFiles) || !Array.isArray(metadata.projects)) {
+				throw new TypeError('Invalid Scraping workbook state metadata.');
+			}
+			previous = { ...metadata, results: [] };
+			for (let row = 3; row <= stateSheet.rowCount; row += 1) {
+				const value = stateSheet.getCell(row, 1).value;
+				if (typeof value !== 'string') throw new TypeError('Invalid Scraping workbook state result row.');
+				previous.results.push(JSON.parse(value));
+			}
+		} else if (fs.existsSync(statePath)) {
+			// Read the legacy sidecar only to migrate it into the workbook on this successful update.
+			previous = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+		} else {
+			throw new TypeError('Existing Scraping workbook has no embedded merge state.');
+		}
+	} else if (fs.existsSync(statePath)) {
+		previous = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+	}
 	// hygiene-ignore single-use -- Separate the selected suite replacement from unrelated preserved domain rows.
 	const retained = previous.results.filter(
 		// @terra-test-source reporting.filter-retained-results
@@ -168,11 +192,9 @@ export const updateReports = async ({ outputRoot, domain, file, results }) => {
 		results: mergedResults,
 		runDiagnostics: previous.runDiagnostics || [],
 	};
-	const reportPath = path.join(outputRoot, 'report.xlsx');
 	const deckPath = path.join(outputRoot, 'report.pptx');
 	const tempWorkbook = `${reportPath}.${process.pid}.tmp.xlsx`;
 	const tempDeck = `${deckPath}.${process.pid}.tmp.pptx`;
-	const tempState = `${statePath}.${process.pid}.tmp`;
 	try {
 		// Reporting 0.8.1 groups worksheets by test file. Adapt its input so the
 		// canonical tabs are product domains while the Groups column retains the
@@ -183,9 +205,7 @@ export const updateReports = async ({ outputRoot, domain, file, results }) => {
 			const existingGroups = String(result.groups || '');
 			let rowGroups = String(result.file || 'unknown');
 			if (existingGroups && existingGroups !== domainName) {
-				const nestedGroups = existingGroups.startsWith(`${domainName} › `)
-					? existingGroups.slice(domainName.length + 3)
-					: existingGroups;
+				const nestedGroups = existingGroups.startsWith(`${domainName} › `) ? existingGroups.slice(domainName.length + 3) : existingGroups;
 				if (nestedGroups) rowGroups += ` › ${nestedGroups}`;
 			}
 			spreadsheetRun.results.push({ ...result, file: domainName, groups: rowGroups });
@@ -200,18 +220,29 @@ export const updateReports = async ({ outputRoot, domain, file, results }) => {
 				sheet.getCell(1, 2).value = 'Test file / group';
 			}
 		}
+		const stateSheet = workbook.addWorksheet('_TestState');
+		stateSheet.state = 'veryHidden';
+		stateSheet.addRow(['Scraping report state']);
+		stateSheet.addRow([
+			JSON.stringify({
+				version: 1,
+				featureFiles: run.featureFiles,
+				projects: run.projects,
+				runDiagnostics: run.runDiagnostics,
+			}),
+		]);
+		for (const result of mergedResults) stateSheet.addRow([JSON.stringify(result)]);
 		await workbook.xlsx.writeFile(tempWorkbook);
 		const visualResults = [];
 		for (const result of mergedResults) {
 			if (result.screenshot || result.visual !== 'No visual surface') visualResults.push(result);
 		}
 		await writeSlideshow(tempDeck, visualResults);
-		fs.writeFileSync(tempState, JSON.stringify(run, null, 2));
 		fs.renameSync(tempWorkbook, reportPath);
 		fs.renameSync(tempDeck, deckPath);
-		fs.renameSync(tempState, statePath);
+		fs.rmSync(statePath, { force: true });
 	} finally {
-		for (const temporary of [tempWorkbook, tempDeck, tempState]) fs.rmSync(temporary, { force: true });
+		for (const temporary of [tempWorkbook, tempDeck]) fs.rmSync(temporary, { force: true });
 	}
 };
 

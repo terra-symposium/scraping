@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { parseTapOutput, updateReports } from '../scripts/test-support/record-suite.mjs';
 
 const reportingRequire = createRequire(fileURLToPath(import.meta.resolve('@terra-symposium/reporting/slideshow')));
+const ExcelJS = reportingRequire('exceljs');
 const sharp = reportingRequire('sharp');
 
 /**
@@ -93,15 +94,29 @@ test('preserves skipped and failed TAP outcomes without recording suite summarie
 // @terra-test-id reporting.find-node-project
 test('updates canonical workbook and deck while retaining unselected domains', async t => {
 	const outputRoot = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'scraping-report-'));
+	const screenshotRoot = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'scraping-report-images-'));
 	t.after(() => fs.promises.rm(outputRoot, { recursive: true, force: true }));
+	t.after(() => fs.promises.rm(screenshotRoot, { recursive: true, force: true }));
 	const canvasFile = 'tests/canvas.test.mjs';
 	const transcriptsFile = 'tests/transcripts.test.mjs';
 	const browserFile = 'tests/browser.test.mjs';
+	fs.writeFileSync(
+		path.join(outputRoot, 'run.json'),
+		JSON.stringify({
+			featureFiles: [transcriptsFile],
+			projects: [{ name: 'node', configuredFiles: [transcriptsFile] }],
+			results: [result('transcripts', transcriptsFile, 'Retained transcript case')],
+			runDiagnostics: [],
+		}),
+	);
 	await updateReports({ outputRoot, domain: 'canvas', file: canvasFile, results: [result('canvas', canvasFile, 'Old canvas case')] });
+	assert.equal(fs.existsSync(path.join(outputRoot, 'run.json')), false, 'legacy state migrates into the workbook');
 	await updateReports({ outputRoot, domain: 'transcripts', file: transcriptsFile, results: [result('transcripts', transcriptsFile, 'Retained transcript case')] });
 	await updateReports({ outputRoot, domain: 'canvas', file: canvasFile, results: [result('canvas', canvasFile, 'Updated canvas case', 'failed')] });
-	const screenshot = path.join(outputRoot, 'capture.png');
-	await sharp({ create: { width: 2, height: 2, channels: 3, background: '#ffffff' } }).png().toFile(screenshot);
+	const screenshot = path.join(screenshotRoot, 'capture.png');
+	await sharp({ create: { width: 2, height: 2, channels: 3, background: '#ffffff' } })
+		.png()
+		.toFile(screenshot);
 	await updateReports({
 		outputRoot,
 		domain: 'browser',
@@ -132,6 +147,19 @@ test('updates canonical workbook and deck while retaining unselected domains', a
 	assert.match(slides, /ppt\/media\/image[^/]+\.(?:png|jpeg)/u);
 
 	// hygiene-ignore single-use -- Keep this read awaited at the final validation boundary after both artifacts exist.
-	const state = JSON.parse(await fs.promises.readFile(path.join(outputRoot, 'run.json'), 'utf8'));
-	assert.deepEqual(state.results.map(row => row.title).sort(), ['Captured browser surface', 'Retained transcript case', 'Updated canvas case']);
+	const stateWorkbook = new ExcelJS.Workbook();
+	await stateWorkbook.xlsx.readFile(workbook);
+	const stateSheet = stateWorkbook.getWorksheet('_TestState');
+	assert.ok(stateSheet);
+	assert.equal(stateSheet.state, 'veryHidden');
+	assert.deepEqual(
+		stateSheet
+			.getColumn(1)
+			.values.slice(3)
+			.map(value => JSON.parse(value))
+			.map(row => row.title)
+			.sort(),
+		['Captured browser surface', 'Retained transcript case', 'Updated canvas case'],
+	);
+	assert.deepEqual((await fs.promises.readdir(outputRoot)).sort(), ['report.pptx', 'report.xlsx']);
 });
