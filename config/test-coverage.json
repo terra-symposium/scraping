@@ -1,0 +1,1886 @@
+{
+	"version": 1,
+	"sources": [
+		"**/*.ts",
+		"**/*.tsx",
+		"**/*.mts",
+		"**/*.cts",
+		"**/*.js",
+		"**/*.jsx",
+		"**/*.mjs",
+		"**/*.cjs"
+	],
+	"items": [
+		{
+			"id": "cli.options.read-option",
+			"source": "src/cli/options.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "cli.options.canvas-values",
+					"file": "tests/commands.test.mjs"
+				},
+				{
+					"id": "cli.options.syllabus-values",
+					"file": "tests/commands.test.mjs"
+				},
+				{
+					"id": "cli.options.syllabus-timeout-boundaries",
+					"file": "tests/commands.test.mjs"
+				},
+				{
+					"id": "cli.options.defaults-and-separated-timeout",
+					"file": "tests/commands.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "cli.options.canvas-export",
+			"source": "src/cli/options.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "cli.options.canvas-values",
+					"file": "tests/commands.test.mjs"
+				},
+				{
+					"id": "cli.options.defaults-and-separated-timeout",
+					"file": "tests/commands.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "cli.options.canvas-group-trim",
+			"source": "src/cli/options.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "cli.options.canvas-values",
+					"file": "tests/commands.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "cli.options.syllabus-fetch",
+			"source": "src/cli/options.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "cli.options.syllabus-values",
+					"file": "tests/commands.test.mjs"
+				},
+				{
+					"id": "cli.options.defaults-and-separated-timeout",
+					"file": "tests/commands.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "collection.safe-source-url",
+			"source": "src/collection.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "collection.safe-source-url",
+					"file": "tests/collection.test.mjs"
+				},
+				{
+					"id": "collection.safe-source-url-malformed",
+					"file": "tests/collection.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "collection.check",
+			"source": "src/collection.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "collection.check.partial-captures",
+					"file": "tests/collection.test.mjs"
+				},
+				{
+					"id": "collection.check.required-fields",
+					"file": "tests/collection.test.mjs"
+				},
+				{
+					"id": "collection.check.unknown-status",
+					"file": "tests/collection.test.mjs"
+				},
+				{
+					"id": "collection.check.status-reasons",
+					"file": "tests/collection.test.mjs"
+				},
+				{
+					"id": "collection.check.missing-file",
+					"file": "tests/collection.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "collection.check.missing-file-callback",
+			"source": "src/collection.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Filesystem access rejection callback is covered by checkCollection missing-file behavior.",
+			"tests": [
+				{
+					"id": "collection.check.missing-file",
+					"file": "tests/collection.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "parallel.positive-int",
+			"source": "src/workflows/parallel.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "parallel.resolve-worker-count",
+					"file": "tests/parallel.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "parallel.resolve-worker-count",
+			"source": "src/workflows/parallel.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "parallel.resolve-worker-count",
+					"file": "tests/parallel.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "parallel.run-queued",
+			"source": "src/workflows/parallel.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "parallel.run-queued",
+					"file": "tests/parallel.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "parallel.drain-queue",
+			"source": "src/workflows/parallel.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Private queue-drain helper is exercised through the runQueued concurrency and failure contract.",
+			"tests": [
+				{
+					"id": "parallel.run-queued",
+					"file": "tests/parallel.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "parallel.compare-failure-index",
+			"source": "src/workflows/parallel.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Private comparator is exercised by the out-of-order queue failure case.",
+			"tests": [
+				{
+					"id": "parallel.run-queued",
+					"file": "tests/parallel.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "parallel.acquire-slot",
+			"source": "src/workflows/parallel.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "parallel.acquire-slot",
+					"file": "tests/parallel.test.mjs"
+				},
+				{
+					"id": "parallel.acquire-slot-wait-abort",
+					"file": "tests/parallel.test.mjs"
+				},
+				{
+					"id": "parallel.reclaim-lock",
+					"file": "tests/parallel.test.mjs"
+				},
+				{
+					"id": "parallel.acquire-slot-partial-lock-cleanup",
+					"file": "tests/parallel.test.mjs"
+				},
+				{
+					"id": "parallel.reclaim-dead-process",
+					"file": "tests/parallel.test.mjs"
+				},
+				{
+					"id": "parallel.preserve-inaccessible-lock",
+					"file": "tests/parallel.test.mjs"
+				},
+				{
+					"id": "parallel.cross-process-lock",
+					"file": "tests/parallel.test.mjs"
+				},
+				{
+					"id": "parallel.chmod-unsupported",
+					"file": "tests/parallel.test.mjs"
+				},
+				{
+					"id": "parallel.reject-invalid-pool-size",
+					"file": "tests/parallel.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "parallel.release-slot",
+			"source": "src/workflows/parallel.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Returned release callback is exercised through idempotent acquire and release behavior.",
+			"tests": [
+				{
+					"id": "parallel.acquire-slot",
+					"file": "tests/parallel.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "syllabus.prepare-page",
+			"source": "src/workflows/syllabus.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "syllabus.prepare.navigate",
+					"file": "tests/syllabus.test.mjs"
+				},
+				{
+					"id": "syllabus.prepare.invalid-state-no-navigation",
+					"file": "tests/syllabus.test.mjs"
+				},
+				{
+					"id": "syllabus.prepare.nsw",
+					"file": "tests/syllabus.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "syllabus.prepare-optional-content-check",
+			"source": "src/workflows/syllabus.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Optional content-checkbox failure callback is exercised by the NSW picker preparation case.",
+			"tests": [
+				{
+					"id": "syllabus.prepare.nsw",
+					"file": "tests/syllabus.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "syllabus.safe-filename",
+			"source": "src/workflows/syllabus.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Private filename helper is exercised through normalized and fetched document output assertions.",
+			"tests": [
+				{
+					"id": "syllabus.normalize.safe-name",
+					"file": "tests/syllabus.test.mjs"
+				},
+				{
+					"id": "syllabus.fetch.success",
+					"file": "tests/syllabus.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "syllabus.compare-archive-entries",
+			"source": "src/workflows/syllabus.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Private comparator is exercised by deterministic archive selection output assertions.",
+			"tests": [
+				{
+					"id": "syllabus.normalize.archive-selection",
+					"file": "tests/syllabus.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "syllabus.page-ready",
+			"source": "src/workflows/syllabus.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "syllabus.page-readiness",
+					"file": "tests/syllabus.test.mjs"
+				},
+				{
+					"id": "syllabus.page-readiness-errors",
+					"file": "tests/syllabus.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "syllabus.page-ready.visibility-error",
+			"source": "src/workflows/syllabus.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Visibility rejection callback is exercised by the detached-body readiness case.",
+			"tests": [
+				{
+					"id": "syllabus.page-readiness-errors",
+					"file": "tests/syllabus.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "syllabus.page-ready.text-error",
+			"source": "src/workflows/syllabus.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Body text rejection callback is exercised by the unreadable-body readiness case.",
+			"tests": [
+				{
+					"id": "syllabus.page-readiness-errors",
+					"file": "tests/syllabus.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "syllabus.fetch",
+			"source": "src/workflows/syllabus.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "syllabus.fetch.success",
+					"file": "tests/syllabus.test.mjs"
+				},
+				{
+					"id": "syllabus.fetch.missing-download",
+					"file": "tests/syllabus.test.mjs"
+				},
+				{
+					"id": "syllabus.fetch.save-failure",
+					"file": "tests/syllabus.test.mjs"
+				},
+				{
+					"id": "syllabus.fetch.auth-required",
+					"file": "tests/syllabus.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "syllabus.fetch.open-page",
+			"source": "src/workflows/syllabus.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Session page opener is exercised by successful and authentication-required fetch workflows.",
+			"tests": [
+				{
+					"id": "syllabus.fetch.success",
+					"file": "tests/syllabus.test.mjs"
+				},
+				{
+					"id": "syllabus.fetch.auth-required",
+					"file": "tests/syllabus.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "syllabus.fetch.download-error",
+			"source": "src/workflows/syllabus.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Download event error callback is exercised by the missing-Word-download failure case.",
+			"tests": [
+				{
+					"id": "syllabus.fetch.missing-download",
+					"file": "tests/syllabus.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "syllabus.normalize-document",
+			"source": "src/workflows/syllabus.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "syllabus.normalize.archive-selection",
+					"file": "tests/syllabus.test.mjs"
+				},
+				{
+					"id": "syllabus.normalize.zip-path-traversal",
+					"file": "tests/syllabus.test.mjs"
+				},
+				{
+					"id": "syllabus.normalize.safe-name",
+					"file": "tests/syllabus.test.mjs"
+				},
+				{
+					"id": "syllabus.normalize.invalid-input",
+					"file": "tests/syllabus.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.get-option-value",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.cli-help-and-arguments",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.is-record",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.json-input-validation",
+					"file": "tests/transcripts.test.mjs"
+				},
+				{
+					"id": "transcripts.inventory-provenance-output",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.is-expected-meeting",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.json-input-validation",
+					"file": "tests/transcripts.test.mjs"
+				},
+				{
+					"id": "transcripts.expected-statuses",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.is-string-array",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.json-input-validation",
+					"file": "tests/transcripts.test.mjs"
+				},
+				{
+					"id": "transcripts.expected-statuses",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.hash",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.inventory-provenance-output",
+					"file": "tests/transcripts.test.mjs"
+				},
+				{
+					"id": "transcripts.expected-statuses",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.norm-lookup",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.inventory-provenance-output",
+					"file": "tests/transcripts.test.mjs"
+				},
+				{
+					"id": "transcripts.ambiguous-mapping",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.norm-match",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.expected-statuses",
+					"file": "tests/transcripts.test.mjs"
+				},
+				{
+					"id": "transcripts.inventory-provenance-output",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.read-json",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.json-input-validation",
+					"file": "tests/transcripts.test.mjs"
+				},
+				{
+					"id": "transcripts.inventory-provenance-output",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.compare-weeks",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.week-mapping-order-and-range",
+					"file": "tests/transcripts.test.mjs"
+				},
+				{
+					"id": "transcripts.inventory-provenance-output",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.compare-sources",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.inventory-provenance-output",
+					"file": "tests/transcripts.test.mjs"
+				},
+				{
+					"id": "transcripts.ambiguous-mapping",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.expected-report",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.expected-statuses",
+					"file": "tests/transcripts.test.mjs"
+				},
+				{
+					"id": "transcripts.inventory-provenance-output",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.meeting-match",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.expected-statuses",
+					"file": "tests/transcripts.test.mjs"
+				},
+				{
+					"id": "transcripts.inventory-provenance-output",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.matched-source",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.expected-statuses",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.report-file",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.inventory-provenance-output",
+					"file": "tests/transcripts.test.mjs"
+				},
+				{
+					"id": "transcripts.recording-url-http-only",
+					"file": "tests/transcripts.test.mjs"
+				},
+				{
+					"id": "transcripts.week-mapping-order-and-range",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.render-week",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.inventory-provenance-output",
+					"file": "tests/transcripts.test.mjs"
+				},
+				{
+					"id": "transcripts.week-mapping-order-and-range",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.render-transcript",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.inventory-provenance-output",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.format-metadata",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.inventory-provenance-output",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.summarize-report",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.expected-statuses",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.storage-state-path",
+			"source": "src/workflows/browser.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "browser.storage-state-path",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.launch",
+			"source": "src/workflows/browser.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "browser.launch-state-and-close",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.launch-missing-state",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.launch-context-failure",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.launch-persistent-close",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.launch-persistent-missing-browser",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.launch.state-file-present",
+			"source": "src/workflows/browser.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Successful filesystem-access callback attaches the existing saved-state path to context options.",
+			"tests": [
+				{
+					"id": "browser.launch-state-and-close",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.launch.state-file-missing",
+			"source": "src/workflows/browser.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Filesystem-access rejection callback omits the absent saved-state path from context options.",
+			"tests": [
+				{
+					"id": "browser.launch-missing-state",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.launch.persistent-close",
+			"source": "src/workflows/browser.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Persistent context close callback is idempotent and suppresses cleanup rejection.",
+			"tests": [
+				{
+					"id": "browser.launch-persistent-close",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.launch.standard-close",
+			"source": "src/workflows/browser.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Standard session close callback closes context and browser once on repeated close.",
+			"tests": [
+				{
+					"id": "browser.launch-state-and-close",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.close",
+			"source": "src/workflows/browser.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "browser.close-fallback-errors",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.launch-state-and-close",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.with-session",
+			"source": "src/workflows/browser.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "browser.with-session-result-cleanup",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.save-state",
+			"source": "src/workflows/browser.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "browser.authenticate-interactive-state",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate-default-launch",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate-polls-until-ready",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate-state-save-failure",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.authenticate",
+			"source": "src/workflows/browser.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "browser.authenticate-interactive-state",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate-required-capture",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate-open-failure",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate-readiness-failure",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate-default-launch",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate-polls-until-ready",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate-interactive-timeout",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate.interactive-start-failure",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate-state-save-failure",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.authenticate.open",
+			"source": "src/workflows/browser.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Private session-opening helper is exercised through default and consumer-provided authentication workflows.",
+			"tests": [
+				{
+					"id": "browser.authenticate-default-launch",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate-open-failure",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.authenticate.default-session-factory",
+			"source": "src/workflows/browser.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Private fallback session factory is exercised through the default authenticated workflow launch.",
+			"tests": [
+				{
+					"id": "browser.authenticate-default-launch",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.authenticate.capture-failure",
+			"source": "src/workflows/browser.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Private failure-capture helper forwards the invalid saved-state reason to the consumer callback.",
+			"tests": [
+				{
+					"id": "browser.authenticate-required-capture",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.authenticate.ready",
+			"source": "src/workflows/browser.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Private readiness helper controls reuse and polling; a rejected readiness check propagates without capture and closes the session.",
+			"tests": [
+				{
+					"id": "browser.authenticate-interactive-state",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate-required-capture",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate-polls-until-ready",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.authenticate-readiness-failure",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.authenticate.wait-timer",
+			"source": "src/workflows/browser.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Polling timer callback delays the second readiness check until interactive state becomes ready.",
+			"tests": [
+				{
+					"id": "browser.authenticate-polls-until-ready",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "browser.ignore-cleanup-failure",
+			"source": "src/workflows/browser.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Cleanup rejection handler is exercised by failing context and browser close operations.",
+			"tests": [
+				{
+					"id": "browser.close-fallback-errors",
+					"file": "tests/browser.test.mjs"
+				},
+				{
+					"id": "browser.launch-persistent-close",
+					"file": "tests/browser.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.ignore-wait-failure",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Best-effort Canvas waits must preserve module and page reads when their optional waits reject.",
+			"tests": [
+				{
+					"id": "canvas.module-restricted-items",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.page-browser-callbacks",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.ignore-visibility-failure",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Dashboard and module visibility failures resolve to not-ready rather than escaping the readiness check.",
+			"tests": [
+				{
+					"id": "canvas.readiness-routes",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.ignore-log",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Optional group progress logging is intentionally discarded while capture results remain observable.",
+			"tests": [
+				{
+					"id": "canvas.group-dedup-and-sanitization",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.safe-url",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.url-file-helpers",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.group-dedup-and-sanitization",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.file-url",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.url-file-helpers",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.download-intermediate-route",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.download-url",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.url-file-helpers",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.download-intermediate-route",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.source-key",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.url-file-helpers",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.group-page-links-and-item-states",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.preview-body",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.url-file-helpers",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.group-preview-rejected",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.course-url",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.url-file-helpers",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.course-discovery",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.sanitize-message",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.group-download-failure",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.export-interactive-and-default-logger",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.safe-name",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Private title normalization determines safe folders and exported artifact names asserted by capture tests.",
+			"tests": [
+				{
+					"id": "canvas.group-dedup-and-sanitization",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.module-page-attachments",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.source-name",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Private Canvas label removal determines the module-page attachment text filename.",
+			"tests": [
+				{
+					"id": "canvas.module-page-attachments",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.filename",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.url-file-helpers",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.group-dedup-and-sanitization",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.page-text",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.url-file-helpers",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.page-browser-callbacks",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.page-text.filter",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Line-filter callback removes Canvas skip and previous/next navigation labels.",
+			"tests": [
+				{
+					"id": "canvas.url-file-helpers",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.infer-filename",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.url-file-helpers",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.group-dedup-and-sanitization",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.response-filename",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.url-file-helpers",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.group-dedup-and-sanitization",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.download",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.download-intermediate-route",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.group-download-failure",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.discover-courses",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.course-discovery",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.course-discovery-aria-label",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.export-interactive-and-default-logger",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.discover-courses.collect",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Private selector helper is exercised for dashboard cards and fallback course links.",
+			"tests": [
+				{
+					"id": "canvas.course-discovery",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.discover-courses.dom-reader",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Serialized anchor reader canonicalizes IDs and extracts title fallbacks during course discovery.",
+			"tests": [
+				{
+					"id": "canvas.course-discovery",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.module-groups",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.module-classification",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.module-restricted-items",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.course-export-selection",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.module-groups.dom-reader",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Serialized module reader extracts ordinary links and locked rows before type classification.",
+			"tests": [
+				{
+					"id": "canvas.module-classification",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.module-restricted-items",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.read-page",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.page-empty-error",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.page-read-results",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.page-browser-callbacks",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.read-page.route-check",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Module-route predicate is invoked and asserted while page navigation resolves.",
+			"tests": [
+				{
+					"id": "canvas.page-browser-callbacks",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.read-page.body-check",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Readiness predicate queries visible body content and is asserted before capture.",
+			"tests": [
+				{
+					"id": "canvas.page-browser-callbacks",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.read-page.capture",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "DOM capture callback removes chrome, selects readable content, and returns links for assertions.",
+			"tests": [
+				{
+					"id": "canvas.page-browser-callbacks",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.read-page.link-map",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Anchor mapper extracts titles and URLs before duplicate file routes are collapsed.",
+			"tests": [
+				{
+					"id": "canvas.page-browser-callbacks",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.page-content",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.page-content-filter",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.group-page-links-and-item-states",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.page-content.trim-map",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Content predicate maps each body line to trimmed text before filtering navigation-only pages.",
+			"tests": [
+				{
+					"id": "canvas.page-content-filter",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.page-content.has-material",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Content predicate accepts actual study text and rejects title plus navigation shells.",
+			"tests": [
+				{
+					"id": "canvas.page-content-filter",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.scrape-group",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.group-dedup-and-sanitization",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.group-download-failure",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.group-preview-rejected",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.module-page-attachments",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.group-page-links-and-item-states",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.scrape-group.page-attachments",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Page attachment mapper propagates the parent page source ID to discovered files.",
+			"tests": [
+				{
+					"id": "canvas.group-page-links-and-item-states",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.scrape-group.module-attachments",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Module-file page mapper propagates its source ID to linked attachment downloads.",
+			"tests": [
+				{
+					"id": "canvas.module-page-attachments",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.scrape-course",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.course-export-selection",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.course-no-matching-groups",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.normalize-url",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.url-file-helpers",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.ready",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.readiness-routes",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.export-interactive-and-default-logger",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.scrape",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.export-injected-session",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.export-interactive-and-default-logger",
+					"file": "tests/canvas.test.mjs"
+				},
+				{
+					"id": "canvas.export.no-matching-courses",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.scrape.log",
+			"source": "src/canvas.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "canvas.export-interactive-and-default-logger",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.scrape.default-log",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Fallback logger selects console error or log output and is observed through the export callback contract.",
+			"tests": [
+				{
+					"id": "canvas.export-interactive-and-default-logger",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.scrape.open-page",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Authentication page callback opens Canvas and normalizes direct course navigation.",
+			"tests": [
+				{
+					"id": "canvas.export-interactive-and-default-logger",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "canvas.scrape.interactive-start",
+			"source": "src/canvas.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Interactive-start callback emits the sign-in instruction after saved-state readiness fails.",
+			"tests": [
+				{
+					"id": "canvas.export-interactive-and-default-logger",
+					"file": "tests/canvas.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "cli.syllabus.interactive-notice",
+			"source": "src/cli/syllabus.ts",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Interactive-start callback emits the CLI sign-in notice through the injected output adapter; assertion-bearing command test covers the exact text and output order without a real sign-in.",
+			"tests": [
+				{
+					"id": "commands.syllabus.interactive-notice",
+					"file": "tests/commands.test.mjs"
+				},
+				{
+					"id": "commands.syllabus.fetch-failure",
+					"file": "tests/commands.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "cli.syllabus.run",
+			"source": "src/cli/syllabus.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "commands.syllabus.interactive-notice",
+					"file": "tests/commands.test.mjs"
+				},
+				{
+					"id": "commands.syllabus.help-short-circuits",
+					"file": "tests/commands.test.mjs"
+				},
+				{
+					"id": "commands.syllabus.non-error-failure",
+					"file": "tests/commands.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "cli.export.run",
+			"source": "src/cli/export.ts",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "cli.export.run.success",
+					"file": "tests/commands.test.mjs"
+				},
+				{
+					"id": "cli.export.run.failure",
+					"file": "tests/commands.test.mjs"
+				},
+				{
+					"id": "cli.export.help-short-circuits",
+					"file": "tests/commands.test.mjs"
+				},
+				{
+					"id": "cli.export.non-error-failure",
+					"file": "tests/commands.test.mjs"
+				},
+				{
+					"id": "commands.canvas-export.help",
+					"file": "tests/commands.test.mjs"
+				},
+				{
+					"id": "commands.canvas-export.missing-url",
+					"file": "tests/commands.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "quality.runner.arguments",
+			"source": "scripts/test-support/quality-runner.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "quality.runner.arguments",
+					"file": "tests/tooling.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "quality.runner.argument-separator",
+			"source": "scripts/test-support/quality-runner.mjs",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Argument filtering removes pnpm separators and preserves remaining runner flags.",
+			"tests": [
+				{
+					"id": "quality.runner.argument-separator",
+					"file": "tests/tooling.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "quality.runner.command-classification",
+			"source": "scripts/test-support/quality-runner.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "quality.runner.command-classification",
+					"file": "tests/tooling.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "quality.runner.command-argument-match",
+			"source": "scripts/test-support/quality-runner.mjs",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Argument matcher identifies test, build, and docs build commands independently from command names.",
+			"tests": [
+				{
+					"id": "quality.runner.command-argument-match",
+					"file": "tests/tooling.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "quality.runner.filter-commands",
+			"source": "scripts/test-support/quality-runner.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "quality.runner.filter-commands",
+					"file": "tests/tooling.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "quality.runner.filter-command-entry",
+			"source": "scripts/test-support/quality-runner.mjs",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Command filter retains non-build and non-test quality work while removing recursive build/test commands.",
+			"tests": [
+				{
+					"id": "quality.runner.filter-command-entry",
+					"file": "tests/tooling.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "quality.runner.generated-links",
+			"source": "scripts/test-support/quality-runner.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "quality.runner.generated-links",
+					"file": "tests/tooling.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "quality.runner.generated-link-extension",
+			"source": "scripts/test-support/quality-runner.mjs",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Extension predicate recognizes generated source directory symlinks and excludes unrelated links.",
+			"tests": [
+				{
+					"id": "quality.runner.generated-link-extension",
+					"file": "tests/tooling.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "reporting.result-identity",
+			"source": "scripts/test-support/record-suite.mjs",
+			"kind": "excluded",
+			"category": "owner-covered",
+			"reason": "Stable identity callback is exercised by updating the same domain and file while replacing one case and retaining another domain.",
+			"tests": [
+				{
+					"id": "reporting.result-identity",
+					"file": "tests/reporting.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "reporting.parse-tap-output",
+			"source": "scripts/test-support/record-suite.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "reporting.parse-tap-output",
+					"file": "tests/reporting.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "reporting.tap-filter-ancestors",
+			"source": "scripts/test-support/record-suite.mjs",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Ancestor filter excludes the current TAP test depth while preserving enclosing suite labels.",
+			"tests": [
+				{
+					"id": "reporting.tap-filter-ancestors",
+					"file": "tests/reporting.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "reporting.tap-sort-ancestors",
+			"source": "scripts/test-support/record-suite.mjs",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Ancestor sorter preserves outer-to-inner TAP suite order in grouped evidence.",
+			"tests": [
+				{
+					"id": "reporting.tap-sort-ancestors",
+					"file": "tests/reporting.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "reporting.tap-map-ancestor-labels",
+			"source": "scripts/test-support/record-suite.mjs",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Ancestor mapper emits the expected domain and nested suite labels in result records.",
+			"tests": [
+				{
+					"id": "reporting.tap-map-ancestor-labels",
+					"file": "tests/reporting.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "reporting.update-reports",
+			"source": "scripts/test-support/record-suite.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "reporting.update-reports",
+					"file": "tests/reporting.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "reporting.filter-retained-results",
+			"source": "scripts/test-support/record-suite.mjs",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Result filter replaces the executed suite file while retaining unselected domain records.",
+			"tests": [
+				{
+					"id": "reporting.filter-retained-results",
+					"file": "tests/reporting.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "reporting.map-result-identities",
+			"source": "scripts/test-support/record-suite.mjs",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Identity mapper deduplicates the replaced case record and preserves current case details.",
+			"tests": [
+				{
+					"id": "reporting.map-result-identities",
+					"file": "tests/reporting.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "reporting.sort-result-identities",
+			"source": "scripts/test-support/record-suite.mjs",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Identity sorter yields deterministic case order before workbook and deck generation.",
+			"tests": [
+				{
+					"id": "reporting.sort-result-identities",
+					"file": "tests/reporting.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "reporting.filter-projects",
+			"source": "scripts/test-support/record-suite.mjs",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Project filter removes the current Node inventory before the replacement project record is written.",
+			"tests": [
+				{
+					"id": "reporting.filter-projects",
+					"file": "tests/reporting.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "reporting.find-node-project",
+			"source": "scripts/test-support/record-suite.mjs",
+			"kind": "excluded",
+			"category": "callback",
+			"reason": "Project lookup preserves previously configured Node-owned test files during a partial update.",
+			"tests": [
+				{
+					"id": "reporting.find-node-project",
+					"file": "tests/reporting.test.mjs"
+				}
+			]
+		}
+	]
+}

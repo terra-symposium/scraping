@@ -1,0 +1,65 @@
+{
+	"version": 1,
+	"suites": [
+		{
+			"name": "browser",
+			"command": "node",
+			"args": ["scripts/test-support/record-suite.mjs", "browser", "tests/browser.test.mjs"],
+			"owns": ["tests/browser.test.mjs"]
+		},
+		{
+			"name": "canvas",
+			"command": "node",
+			"args": ["scripts/test-support/record-suite.mjs", "canvas", "tests/canvas.test.mjs"],
+			"owns": ["tests/canvas.test.mjs"]
+		},
+		{
+			"name": "collection",
+			"command": "node",
+			"args": ["scripts/test-support/record-suite.mjs", "collection", "tests/collection.test.mjs"],
+			"owns": ["tests/collection.test.mjs"]
+		},
+		{
+			"name": "commands",
+			"command": "node",
+			"args": ["scripts/test-support/record-suite.mjs", "commands", "tests/commands.test.mjs"],
+			"owns": ["tests/commands.test.mjs"]
+		},
+		{
+			"name": "parallel",
+			"command": "node",
+			"args": ["scripts/test-support/record-suite.mjs", "parallel", "tests/parallel.test.mjs"],
+			"owns": ["tests/parallel.test.mjs"]
+		},
+		{
+			"name": "package",
+			"command": "node",
+			"args": ["scripts/test-support/record-suite.mjs", "package", "tests/package.test.mjs"],
+			"owns": ["tests/package.test.mjs"]
+		},
+		{
+			"name": "syllabus",
+			"command": "node",
+			"args": ["scripts/test-support/record-suite.mjs", "syllabus", "tests/syllabus.test.mjs"],
+			"owns": ["tests/syllabus.test.mjs"]
+		},
+		{
+			"name": "transcripts",
+			"command": "node",
+			"args": ["scripts/test-support/record-suite.mjs", "transcripts", "tests/transcripts.test.mjs"],
+			"owns": ["tests/transcripts.test.mjs"]
+		},
+		{
+			"name": "tooling",
+			"command": "node",
+			"args": ["scripts/test-support/record-suite.mjs", "tooling", "tests/tooling.test.mjs"],
+			"owns": ["tests/tooling.test.mjs"]
+		},
+		{
+			"name": "reporting",
+			"command": "node",
+			"args": ["scripts/test-support/record-suite.mjs", "reporting", "tests/reporting.test.mjs"],
+			"owns": ["tests/reporting.test.mjs"]
+		}
+	]
+}
