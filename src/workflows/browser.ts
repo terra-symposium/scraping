@@ -150,6 +150,7 @@ export type AuthenticatedWorkflowSession<T> = WorkflowBrowserSession & {
  *
  * @return `undefined` so the original workflow result or error remains authoritative.
  */
+// @terra-test-source browser.ignore-cleanup-failure
 function ignoreCleanupFailure(): undefined {
 	return undefined;
 }
@@ -165,6 +166,7 @@ HELPERS
  *
  * @return Absolute path outside the current repository.
  */
+// @terra-test-source browser.storage-state-path
 export function resolveWorkflowStorageStatePath(sessionName: string): string {
 	return path.join(
 		process.platform === 'darwin' ? path.join(os.homedir(), 'Library', 'Application Support', 'Terra Symposium', 'Workflows') : path.join(os.homedir(), '.config', 'terra-symposium', 'workflows'),
@@ -183,6 +185,7 @@ export function resolveWorkflowStorageStatePath(sessionName: string): string {
  *
  * @return Browser and context resources owned by the caller.
  */
+// @terra-test-source browser.launch
 export async function launchWorkflowSession(options: WorkflowBrowserOptions = {}): Promise<WorkflowBrowserSession> {
 	const statePath = options.storageStatePath ? path.resolve(options.storageStatePath) : undefined;
 	const launchOptions = {
@@ -195,7 +198,9 @@ export async function launchWorkflowSession(options: WorkflowBrowserOptions = {}
 		acceptDownloads: options.acceptDownloads ?? true,
 		...(statePath &&
 		(await access(statePath).then(
+			// @terra-test-source browser.launch.state-file-present
 			() => true,
+			// @terra-test-source browser.launch.state-file-missing
 			() => false,
 		))
 			? { storageState: statePath }
@@ -212,6 +217,7 @@ export async function launchWorkflowSession(options: WorkflowBrowserOptions = {}
 		return {
 			browser,
 			context,
+			// @terra-test-source browser.launch.persistent-close
 			close: async (): Promise<void> => {
 				if (closed) return;
 				closed = true;
@@ -226,6 +232,7 @@ export async function launchWorkflowSession(options: WorkflowBrowserOptions = {}
 		return {
 			browser,
 			context,
+			// @terra-test-source browser.launch.standard-close
 			close: async (): Promise<void> => {
 				if (closed) return;
 				closed = true;
@@ -246,6 +253,7 @@ export async function launchWorkflowSession(options: WorkflowBrowserOptions = {}
  *
  * @return A promise that resolves after the resources are closed.
  */
+// @terra-test-source browser.close
 export async function closeWorkflowSession(session: Pick<WorkflowBrowserSession, 'browser' | 'context'> & { close?: () => Promise<void> }): Promise<void> {
 	if (session.close) {
 		await session.close();
@@ -263,6 +271,7 @@ export async function closeWorkflowSession(session: Pick<WorkflowBrowserSession,
  *
  * @return The value returned by the operation.
  */
+// @terra-test-source browser.with-session
 export async function withWorkflowSession<T>(options: WorkflowBrowserOptions, run: (session: WorkflowBrowserSession) => Promise<T>): Promise<T> {
 	const session = await launchWorkflowSession(options);
 	try {
@@ -278,6 +287,7 @@ export async function withWorkflowSession<T>(options: WorkflowBrowserOptions, ru
  * @param context Browser context whose authenticated state is saved.
  * @param storageStatePath Absolute destination for the Playwright state file.
  */
+// @terra-test-source browser.save-state
 async function saveStorageState(context: BrowserContext, storageStatePath: string): Promise<void> {
 	const dir = path.dirname(storageStatePath);
 	await mkdir(dir, { recursive: true, mode: 0o700 });
@@ -293,6 +303,7 @@ async function saveStorageState(context: BrowserContext, storageStatePath: strin
  *
  * @return An authenticated session with the workflow's pages or state.
  */
+// @terra-test-source browser.authenticate
 export async function authenticateWorkflow<T>(options: AuthenticateWorkflowOptions<T>): Promise<AuthenticatedWorkflowSession<T>> {
 	const storageStatePath = path.resolve(options.storageStatePath || resolveWorkflowStorageStatePath(options.sessionName));
 	const requestedHeaded = options.headed ?? false;
@@ -305,10 +316,13 @@ export async function authenticateWorkflow<T>(options: AuthenticateWorkflowOptio
 	 *
 	 * @param headed Whether Chromium should open visibly.
 	 */
+	// @terra-test-source browser.authenticate.open
 	async function open(headed: boolean): Promise<void> {
-		session = await (
-			options.createSession ?? ((factoryOptions: WorkflowSessionFactoryOptions) => launchWorkflowSession({ headed: factoryOptions.headed, storageStatePath: factoryOptions.storageStatePath }))
-		)({ headed, storageStatePath });
+		// @terra-test-source browser.authenticate.default-session-factory
+		function createDefaultSession(factoryOptions: WorkflowSessionFactoryOptions): Promise<WorkflowBrowserSession> {
+			return launchWorkflowSession({ headed: factoryOptions.headed, storageStatePath: factoryOptions.storageStatePath });
+		}
+		session = await (options.createSession ?? createDefaultSession)({ headed, storageStatePath });
 		value = await options.open(session.context);
 	}
 
@@ -317,6 +331,7 @@ export async function authenticateWorkflow<T>(options: AuthenticateWorkflowOptio
 	 *
 	 * @param reason Explanation for the failed readiness check.
 	 */
+	// @terra-test-source browser.authenticate.capture-failure
 	async function captureFailure(reason: string): Promise<void> {
 		if (options.captureFailure) await options.captureFailure(value, reason);
 	}
@@ -326,6 +341,7 @@ export async function authenticateWorkflow<T>(options: AuthenticateWorkflowOptio
 	 *
 	 * @returns Whether the app-specific value is ready.
 	 */
+	// @terra-test-source browser.authenticate.ready
 	async function ready(): Promise<boolean> {
 		return options.isReady(value);
 	}
@@ -346,9 +362,12 @@ export async function authenticateWorkflow<T>(options: AuthenticateWorkflowOptio
 		const deadline = Date.now() + timeoutMs;
 		while (!(await ready())) {
 			if (Date.now() >= deadline) throw new Error(`Interactive authentication timed out after ${Math.ceil(timeoutMs / 60_000)} minutes.`);
-			await new Promise<void>(resolve => {
-				setTimeout(resolve, Math.min(1_000, deadline - Date.now()));
-			});
+			await new Promise<void>(
+				// @terra-test-source browser.authenticate.wait-timer
+				function (resolve) {
+					setTimeout(resolve, Math.min(1_000, deadline - Date.now()));
+				},
+			);
 		}
 		await saveStorageState(session!.context, storageStatePath);
 		if (!requestedHeaded) {

@@ -84,6 +84,7 @@ HELPERS
  *
  * @return Parsed positive integer, or `undefined` when the value is invalid.
  */
+// @terra-test-source parallel.positive-int
 function positiveInt(value: string | undefined): number | undefined {
 	if (!value || !/^\d+$/.test(value)) return undefined;
 	const parsed = Number(value);
@@ -102,6 +103,7 @@ function positiveInt(value: string | undefined): number | undefined {
  *
  * @return The selected worker count.
  */
+// @terra-test-source parallel.resolve-worker-count
 export function resolveWorkerCount(fallback = 5, domain?: string, options: ResolveWorkerCountOptions = {}): number {
 	const argv = options.argv || process.argv;
 	const env = options.env || process.env;
@@ -132,6 +134,7 @@ export function resolveWorkerCount(fallback = 5, domain?: string, options: Resol
  *
  * @return Failures sorted by their original input index.
  */
+// @terra-test-source parallel.run-queued
 export async function runQueued<T>(items: readonly T[], workerCount: number, execute: (item: T, index: number) => Promise<void>): Promise<QueueFailure<T>[]> {
 	const failures: QueueFailure<T>[] = [];
 	const state = { cursor: 0, failures };
@@ -149,6 +152,7 @@ export async function runQueued<T>(items: readonly T[], workerCount: number, exe
  * @param execute Operation run for each item and its input index.
  * @param state Shared cursor and failure collection for concurrent workers.
  */
+// @terra-test-source parallel.drain-queue
 async function drainQueue<T>(items: readonly T[], execute: (item: T, index: number) => Promise<void>, state: { cursor: number; failures: QueueFailure<T>[] }): Promise<void> {
 	while (state.cursor < items.length) {
 		const index = state.cursor++;
@@ -168,6 +172,7 @@ async function drainQueue<T>(items: readonly T[], execute: (item: T, index: numb
  *
  * @return Negative, zero, or positive order result for `Array.sort`.
  */
+// @terra-test-source parallel.compare-failure-index
 function compFailureIndex<T>(l: QueueFailure<T>, r: QueueFailure<T>): number {
 	return l.index - r.index;
 }
@@ -179,6 +184,7 @@ function compFailureIndex<T>(l: QueueFailure<T>, r: QueueFailure<T>): number {
  *
  * @return A callback that releases the acquired slot.
  */
+// @terra-test-source parallel.acquire-slot
 export async function acquireWorkflowSlot(options: WorkflowSlotOptions): Promise<() => Promise<void>> {
 	if (!Number.isSafeInteger(options.size) || options.size < 1) throw new Error('Workflow slot size must be a positive integer.');
 	const dir = path.resolve(
@@ -203,18 +209,26 @@ export async function acquireWorkflowSlot(options: WorkflowSlotOptions): Promise
 		if (options.signal?.aborted) throw options.signal.reason || new Error('Workflow slot acquisition was aborted.');
 		for (let index = 0; index < options.size; index++) {
 			const filePath = path.join(dir, `${index}.lock`);
+			let lockHandle: Awaited<ReturnType<typeof open>> | undefined;
 			try {
-				const handle = await open(filePath, 'wx', 0o600);
-				await handle.writeFile(`${process.pid}\n`);
-				await handle.close();
-				let released = false;
-				// Release the lock file at most once.
-				return async (): Promise<void> => {
-					if (released) return;
-					released = true;
-					await rm(filePath, { force: true });
-				};
+				lockHandle = await open(filePath, 'wx', 0o600);
+				await lockHandle.writeFile(`${process.pid}\n`);
+				await lockHandle.close();
+				lockHandle = undefined;
 			} catch (cause) {
+				if (lockHandle) {
+					try {
+						await lockHandle.close();
+					} catch {
+						// Preserve the lock-write error while still attempting file removal.
+					}
+					try {
+						await rm(filePath, { force: true });
+					} catch {
+						// Preserve the lock-write error when cleanup is also unavailable.
+					}
+					throw cause;
+				}
 				if (typeof cause !== 'object' || !cause || !('code' in cause) || cause.code !== 'EEXIST') throw cause;
 				let lockContents = '';
 				try {
@@ -231,7 +245,17 @@ export async function acquireWorkflowSlot(options: WorkflowSlotOptions): Promise
 						if ((typeof lockErr === 'object' && lockErr && 'code' in lockErr ? String(lockErr.code) : '') !== 'EPERM') await rm(filePath, { force: true });
 					}
 				}
+				continue;
 			}
+			let released = false;
+			// Release the lock file at most once.
+			// @terra-test-source parallel.release-slot
+			const release = async (): Promise<void> => {
+				if (released) return;
+				released = true;
+				await rm(filePath, { force: true });
+			};
+			return release;
 		}
 		try {
 			await delay(Number.isFinite(options.pollMs) && (options.pollMs || 0) > 0 ? Math.floor(options.pollMs as number) : 250, undefined, { signal: options.signal });
