@@ -7,6 +7,7 @@
 IMPORTS
 //////////////////////////////////////////////////*/
 
+// API
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -38,6 +39,7 @@ test('recognizes build and test commands by name and documented script argument'
 });
 
 test('Quality CLI resolves repository and nested-package scope before dispatch', () => {
+	// hygiene-ignore single-use -- Keep the runner path named so each spawned CLI check targets the same entry point.
 	const runner = path.resolve('scripts/quality-runner.mjs');
 	const inspect = cwd => {
 		const result = spawnSync(process.execPath, [runner, 'quality', '--', '--warn'], {
@@ -69,6 +71,7 @@ test('Quality CLI resolves repository and nested-package scope before dispatch',
 // @terra-test-id quality.runner.dispatch-config
 test('Quality CLI dispatches repository and nested-package configs and removes its temporary config', async t => {
 	const root = process.cwd();
+	// hygiene-ignore single-use -- Keep the runner path named so each spawned CLI check targets the same entry point.
 	const runner = path.resolve('scripts/quality-runner.mjs');
 	const temporary = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'scraping-quality-dispatch-'));
 	t.after(() => fs.promises.rm(temporary, { recursive: true, force: true }));
@@ -87,19 +90,19 @@ test('Quality CLI dispatches repository and nested-package configs and removes i
 		return JSON.parse(result.stdout.trim());
 	};
 
-	const repository = inspect(root, ['quality', '--', '--all']);
-	assert.equal(repository.config.root, root);
-	assert.equal(repository.config.configRoot, path.join(root, 'config'));
-	assert.deepEqual(repository.config.sourceRoots, ['.']);
-	assert.deepEqual(repository.args, ['quality', '--all', '--fix']);
-	assert.equal(fs.existsSync(repository.configPath), false);
+	const repo = inspect(root, ['quality', '--', '--all']);
+	assert.equal(repo.config.root, root);
+	assert.equal(repo.config.configRoot, path.join(root, 'config'));
+	assert.deepEqual(repo.config.sourceRoots, ['.']);
+	assert.deepEqual(repo.args, ['quality', '--all', '--fix']);
+	assert.equal(fs.existsSync(repo.configPath), false);
 
-	const configPackage = inspect(path.join(root, 'config'), ['quality', '--warn']);
-	assert.equal(configPackage.config.root, root);
-	assert.equal(configPackage.config.configRoot, path.join(root, 'config'));
-	assert.deepEqual(configPackage.config.sourceRoots, ['.']);
-	assert.deepEqual(configPackage.args, ['quality', '--warn']);
-	assert.equal(fs.existsSync(configPackage.configPath), false);
+	const cfgPackage = inspect(path.join(root, 'config'), ['quality', '--warn']);
+	assert.equal(cfgPackage.config.root, root);
+	assert.equal(cfgPackage.config.configRoot, path.join(root, 'config'));
+	assert.deepEqual(cfgPackage.config.sourceRoots, ['.']);
+	assert.deepEqual(cfgPackage.args, ['quality', '--warn']);
+	assert.equal(fs.existsSync(cfgPackage.configPath), false);
 
 	const nestedPackage = inspect(path.join(root, 'src/workflows'), ['quality', '--safe-fix']);
 	assert.equal(nestedPackage.config.root, root);

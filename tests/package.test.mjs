@@ -7,6 +7,7 @@
 IMPORTS
 //////////////////////////////////////////////////*/
 
+// API
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -114,9 +115,9 @@ function exportedFns(filePath, visited = new Set()) {
 	const resolved = path.resolve(filePath);
 	if (visited.has(resolved)) return new Set();
 	visited.add(resolved);
-	const source = ts.createSourceFile(resolved, readFileSync(resolved, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+	const src = ts.createSourceFile(resolved, readFileSync(resolved, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 	const names = new Set();
-	for (const statement of source.statements) {
+	for (const statement of src.statements) {
 		if (ts.isExportDeclaration(statement) && statement.moduleSpecifier && ts.isStringLiteral(statement.moduleSpecifier)) {
 			const modulePath = statement.moduleSpecifier.text.replace(/\.js$/, '.ts');
 			for (const name of exportedFns(path.resolve(path.dirname(resolved), modulePath), visited)) names.add(name);
@@ -125,9 +126,9 @@ function exportedFns(filePath, visited = new Set()) {
 		if (!(ts.canHaveModifiers(statement) ? (ts.getModifiers(statement) ?? []) : []).some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue;
 		if (ts.isFunctionDeclaration(statement) && statement.name) names.add(statement.name.text);
 		if (ts.isVariableStatement(statement)) {
-			for (const declaration of statement.declarationList.declarations) {
-				if (!ts.isIdentifier(declaration.name)) continue;
-				if (declaration.initializer && (ts.isArrowFunction(declaration.initializer) || ts.isFunctionExpression(declaration.initializer))) names.add(declaration.name.text);
+			for (const dec of statement.declarationList.declarations) {
+				if (!ts.isIdentifier(dec.name)) continue;
+				if (dec.initializer && (ts.isArrowFunction(dec.initializer) || ts.isFunctionExpression(dec.initializer))) names.add(dec.name.text);
 			}
 		}
 	}
@@ -153,10 +154,10 @@ test('every public package function is called from an assertion-bearing behavior
 	const behaviorFiles = readdirSync(testRoot).filter(file => file.endsWith('.test.mjs') && file !== 'package.test.mjs' && file !== 'reporting.test.mjs');
 	const covered = new Set();
 	for (const file of behaviorFiles) {
-		const source = ts.createSourceFile(file, readFileSync(path.join(testRoot, file), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+		const src = ts.createSourceFile(file, readFileSync(path.join(testRoot, file), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
 		const behaviorImports = new Map();
 		const testBindings = new Set();
-		for (const statement of source.statements) {
+		for (const statement of src.statements) {
 			if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
 			const specifier = statement.moduleSpecifier.text;
 			const clause = statement.importClause;
@@ -189,7 +190,7 @@ test('every public package function is called from an assertion-bearing behavior
 			}
 			ts.forEachChild(node, visitTest);
 		};
-		visitTest(source);
+		visitTest(src);
 	}
 	assert.deepEqual([...covered].sort(), [...publicFns].sort());
 });

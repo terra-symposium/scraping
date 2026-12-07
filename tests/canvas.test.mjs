@@ -9,11 +9,9 @@ IMPORTS
 
 // API
 import assert from 'node:assert/strict';
-import { Buffer } from 'node:buffer';
 import { access, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { URL } from 'node:url';
 import test from 'node:test';
 import {
 	canvasCourseUrl,
@@ -37,6 +35,12 @@ import {
 	scrapeCanvasCourse,
 	scrapeCanvasGroup,
 } from '@terra-symposium/scraping/canvas';
+
+// COMPONENTS
+import { Buffer } from 'node:buffer';
+
+// DATA
+import { URL } from 'node:url';
 
 /*//////////////////////////////////////////////////
 HELPERS
@@ -63,13 +67,13 @@ function canvasAnchor(o) {
 /**
  * Creates a Playwright page fixture for discovery, readiness, reading, and export tests.
  *
- * @param options - Initial URL, dashboard and course anchors, module nodes, and dashboard readiness.
+ * @param opts - Initial URL, dashboard and course anchors, module nodes, and dashboard readiness.
  *
  * @returns The stub page and a getter for its current URL.
  */
-function canvasPageFixture(options = {}) {
-	const { currentUrl = 'https://canvas.example/dashboard', dashboardCourses = [], courses = [], modules = [], dashboardReady = false } = options;
-	let pageUrl = currentUrl;
+function canvasPageFixture(opts = {}) {
+	const { currentUrl: currUrl = 'https://canvas.example/dashboard', dashboardCourses = [], courses = [], modules = [], dashboardReady = false } = opts;
+	let pageUrl = currUrl;
 	let moduleReady = false;
 	return {
 		page: {
@@ -159,8 +163,8 @@ test('Canvas download follows an intermediate file route and disposes each respo
 	// hygiene-ignore single-use -- Retain the awaited response to assert its final redirected URL.
 	const response = await downloadCanvasFile(
 		{
-			get: async (url, options) => {
-				requested.push([url, options]);
+			get: async (url, opts) => {
+				requested.push([url, opts]);
 				return responses.shift();
 			},
 		},
@@ -172,7 +176,7 @@ test('Canvas download follows an intermediate file route and disposes each respo
 		requested.map(([url]) => url),
 		['https://canvas.example/courses/9/files/44/download?download_frd=1', 'https://canvas.example/courses/9/files/44/download?download_frd=1'],
 	);
-	assert.ok(requested.every(([, options]) => options.timeout === 60_000));
+	assert.ok(requested.every(([, opts]) => opts.timeout === 60_000));
 	assert.deepEqual(disposed, ['intermediate']);
 });
 
@@ -187,10 +191,10 @@ test('Canvas page read rejects empty content and removes private URL data from t
 		waitForFunction: async () => {},
 		evaluate: async () => ({ text: '   ', links: [] }),
 	};
-	await assert.rejects(readCanvasPage(page, { title: 'Introduction', url: 'https://canvas.example/courses/9/modules/items/1?secret=private', type: 'page' }), error => {
-		assert.match(error.message, /no readable content/u);
-		assert.match(error.message, /https:\/\/canvas\.example\/courses\/9\/pages\/intro/u);
-		assert.doesNotMatch(error.message, /private|secret|token/u);
+	await assert.rejects(readCanvasPage(page, { title: 'Introduction', url: 'https://canvas.example/courses/9/modules/items/1?secret=private', type: 'page' }), err => {
+		assert.match(err.message, /no readable content/u);
+		assert.match(err.message, /https:\/\/canvas\.example\/courses\/9\/pages\/intro/u);
+		assert.doesNotMatch(err.message, /private|secret|token/u);
 		return true;
 	});
 });
@@ -231,15 +235,17 @@ test('Canvas module discovery classifies pages, files, and external links before
 
 // @terra-test-id canvas.module-restricted-items
 test('Canvas module discovery preserves restricted rows without accessible links', async () => {
-	const previousLocation = globalThis.location;
+	const prevLocation = globalThis.location;
 	globalThis.location = { pathname: '/courses/9/modules', origin: 'https://canvas.example' };
 	try {
+		// hygiene-ignore single-use -- Keep the locked module row as a named DOM fixture for the restricted-resource assertions.
 		const lockedRow = {
 			textContent: 'Locked notes are not available',
 			id: '',
 			querySelector: selector => (selector === '.item_name, .ig-title, .title' ? { textContent: 'Locked notes' } : null),
 			getAttribute: name => (name === 'data-item-id' ? '55' : null),
 		};
+		// hygiene-ignore single-use -- Keep the fake Playwright page as one fixture so selector callbacks share the test state.
 		const page = {
 			locator: selector =>
 				selector === '#context_modules'
@@ -260,8 +266,8 @@ test('Canvas module discovery preserves restricted rows without accessible links
 		};
 		assert.deepEqual(await getCanvasModuleGroups(page), [{ title: 'Week Locked', items: [{ title: 'Locked notes', url: 'https://canvas.example/courses/9/modules#locked-55', type: 'restricted' }] }]);
 	} finally {
-		if (previousLocation === undefined) delete globalThis.location;
-		else globalThis.location = previousLocation;
+		if (prevLocation === undefined) delete globalThis.location;
+		else globalThis.location = prevLocation;
 	}
 });
 
@@ -457,6 +463,7 @@ test('Canvas course discovery canonicalizes and filters the course list', async 
 
 // @terra-test-id canvas.course-discovery-aria-label
 test('Canvas course discovery uses an accessible label when visible title text is absent', async () => {
+	// hygiene-ignore single-use -- Keep the prepared Canvas fixture named so setup and the targeted scrape assertion remain connected.
 	const fixture = canvasPageFixture({
 		courses: [canvasAnchor({ href: 'https://canvas.example/courses/13', ariaLabel: 'Accessible course title' })],
 	});
@@ -507,7 +514,8 @@ test('Canvas readiness rejects sign-in routes and opens a course module page whe
 	const course = canvasPageFixture({ currentUrl: 'https://canvas.example/courses/9' });
 	assert.equal(await isCanvasReady(course.page), true);
 	assert.equal(course.url, 'https://canvas.example/courses/9/modules');
-	const visibilityErrors = {
+	// hygiene-ignore single-use -- Keep captured visibility errors separate so the test can inspect the workflow diagnostic.
+	const visibilityErrs = {
 		url: () => 'https://canvas.example/dashboard',
 		locator: () => ({
 			first: () => ({
@@ -520,7 +528,7 @@ test('Canvas readiness rejects sign-in routes and opens a course module page whe
 			},
 		}),
 	};
-	assert.equal(await isCanvasReady(visibilityErrors), false);
+	assert.equal(await isCanvasReady(visibilityErrs), false);
 });
 
 // @terra-test-id canvas.page-read-results
@@ -537,7 +545,7 @@ test('Canvas page reading returns visible text and canonical file links', async 
 
 // @terra-test-id canvas.page-browser-callbacks
 test('Canvas page reading executes route, readiness, DOM cleanup, and link extraction callbacks', async () => {
-	const previousDocument = globalThis.document;
+	const prevDocument = globalThis.document;
 	let chromeRemoved = 0;
 	const fileLinks = [
 		{ innerText: 'Slides', textContent: 'Slides', href: 'https://canvas.example/courses/9/files/44?token=secret' },
@@ -558,11 +566,13 @@ test('Canvas page reading executes route, readiness, DOM cleanup, and link extra
 			];
 		},
 	};
+	// hygiene-ignore single-use -- Keep the content element fixture named so its DOM fields remain shared by the mocked reader.
 	const contentElement = { textContent: 'Useful material', getBoundingClientRect: () => ({ height: 1 }), cloneNode: () => clone };
 	globalThis.document = {
 		querySelectorAll: selector => (selector === '#content' || selector === '#wiki_page_show .user_content' ? [contentElement] : []),
 	};
 	try {
+		// hygiene-ignore single-use -- Keep the fake Playwright page as one fixture so selector callbacks share the test state.
 		const page = {
 			url: () => 'https://canvas.example/courses/9/pages/intro?token=private',
 			goto: async () => {},
@@ -576,8 +586,8 @@ test('Canvas page reading executes route, readiness, DOM cleanup, and link extra
 		assert.equal(result.text, 'Introduction\nhttps://canvas.example/courses/9/modules/items/1\n\nUseful material');
 		assert.deepEqual(result.files, [{ title: 'Slides', url: fileLinks[0].href, type: 'file' }]);
 	} finally {
-		if (previousDocument === undefined) delete globalThis.document;
-		else globalThis.document = previousDocument;
+		if (prevDocument === undefined) delete globalThis.document;
+		else globalThis.document = prevDocument;
 	}
 });
 
@@ -591,7 +601,9 @@ test('Canvas navigation-only pages are not treated as captured source material',
 test('Canvas group capture adds page-linked files and records restricted, linked, and duplicate items', async () => {
 	const root = await mkdtemp(path.join(os.tmpdir(), 'canvas-page-linked-files-'));
 	let downloads = 0;
+	// hygiene-ignore single-use -- Keep the link collection named so the fake DOM reader returns the exact fixture set.
 	const links = [{ title: 'Slides.pdf', url: 'https://canvas.example/courses/9/files/44' }];
+	// hygiene-ignore single-use -- Keep the fake Playwright page as one fixture so selector callbacks share the test state.
 	const page = {
 		url: () => 'https://canvas.example/courses/9/pages/intro',
 		goto: async () => {},
@@ -643,8 +655,10 @@ test('Canvas group capture adds page-linked files and records restricted, linked
 
 // @terra-test-id canvas.course-no-matching-groups
 test('Canvas course export skips scraping when no module groups match', async () => {
+	// hygiene-ignore single-use -- Keep the prepared Canvas fixture named so setup and the targeted scrape assertion remain connected.
 	const fixture = canvasPageFixture();
 	const logs = [];
+	// hygiene-ignore single-use -- Keep the awaited export result named until its manifest and file assertions finish.
 	const exported = await scrapeCanvasCourse({
 		page: fixture.page,
 		request: {},
@@ -672,7 +686,7 @@ test('Canvas export uses the injected session and writes a local manifest and do
 		],
 	});
 	let closeCount = 0;
-	let sessionOptions;
+	let sessionOpts;
 	try {
 		const result = await scrapeCanvas({
 			canvasUrl: 'https://canvas.example/courses/9?token=private',
@@ -680,8 +694,8 @@ test('Canvas export uses the injected session and writes a local manifest and do
 			storageStatePath,
 			includeAllCourses: true,
 			log: () => {},
-			createSession: async options => {
-				sessionOptions = options;
+			createSession: async opts => {
+				sessionOpts = opts;
 				return {
 					browser: {},
 					context: {
@@ -696,8 +710,8 @@ test('Canvas export uses the injected session and writes a local manifest and do
 								dispose: async () => {},
 							}),
 						},
-						storageState: async ({ path: target }) => {
-							await writeFile(target, JSON.stringify({ cookies: [], origins: [] }));
+						storageState: async ({ path: tgt }) => {
+							await writeFile(tgt, JSON.stringify({ cookies: [], origins: [] }));
 						},
 					},
 					close: async () => closeCount++,
@@ -705,8 +719,8 @@ test('Canvas export uses the injected session and writes a local manifest and do
 			},
 		});
 
-		assert.equal(sessionOptions.headed, false);
-		assert.equal(sessionOptions.storageStatePath, storageStatePath);
+		assert.equal(sessionOpts.headed, false);
+		assert.equal(sessionOpts.storageStatePath, storageStatePath);
 		assert.equal(closeCount, 1);
 		assert.deepEqual(result.manifest.courses, [{ title: 'Course 9', url: 'https://canvas.example/courses/9', groups: ['Week One'] }]);
 		assert.equal(result.manifest.groups[0].files[1].name, 'slides.pdf');
@@ -721,11 +735,14 @@ test('Canvas export uses the injected session and writes a local manifest and do
 // @terra-test-id canvas.export-interactive-and-default-logger
 test('Canvas export invokes the interactive-start and default logger callbacks', async t => {
 	const root = await mkdtemp(path.join(os.tmpdir(), 'canvas-export-interactive-'));
+	// hygiene-ignore single-use -- Keep the output path named so temporary artifacts and cleanup use the same location.
 	const output = path.join(root, 'export');
+	// hygiene-ignore single-use -- Keep the URL read counter in the mock closure to verify the page navigation boundary.
 	let urlReads = 0;
 	let closeCount = 0;
 	const consoleMessages = [];
 	t.mock.method(console, 'log', message => consoleMessages.push(message));
+	// hygiene-ignore single-use -- Keep the fake Playwright page as one fixture so selector callbacks share the test state.
 	const page = {
 		url: () => (++urlReads === 1 ? 'https://canvas.example/login' : 'https://canvas.example/dashboard'),
 		goto: async () => {},
@@ -743,9 +760,9 @@ test('Canvas export invokes the interactive-start and default logger callbacks',
 			headed: true,
 			interactive: true,
 			includeAllCourses: true,
-			createSession: async ({ headed }) => ({
+			createSession: async () => ({
 				browser: {},
-				context: { newPage: async () => page, request: {}, storageState: async ({ path: target }) => writeFile(target, '{}') },
+				context: { newPage: async () => page, request: {}, storageState: async ({ path: tgt }) => writeFile(tgt, '{}') },
 				close: async () => closeCount++,
 			}),
 		});
@@ -764,6 +781,7 @@ test('Canvas export invokes the interactive-start and default logger callbacks',
 test('Canvas export reports an empty dashboard without leaking URL secrets and closes its session', async () => {
 	const root = await mkdtemp(path.join(os.tmpdir(), 'canvas-export-empty-dashboard-'));
 	const output = path.join(root, 'export');
+	// hygiene-ignore single-use -- Keep the prepared Canvas fixture named so setup and the targeted scrape assertion remain connected.
 	const fixture = canvasPageFixture({ dashboardReady: true });
 	let closeCount = 0;
 	const logs = [];
