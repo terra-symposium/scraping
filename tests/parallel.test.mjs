@@ -18,10 +18,13 @@ import path from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import { URL } from 'node:url';
 import { acquireWorkflowSlot, resolveWorkerCount, runQueued } from '@terra-symposium/scraping/workflows/parallel';
 
+// DATA
+import { URL } from 'node:url';
+
 // Confirms worker-count overrides keep their documented precedence and validation.
+
 /*//////////////////////////////////////////////////
 TESTS
 //////////////////////////////////////////////////*/
@@ -43,13 +46,13 @@ test('queued work stays bounded and sorts worker failures by input index', async
 	let maxWorkers = 0;
 	const completed = [];
 	// hygiene-ignore single-use -- Await the queue before asserting its observed concurrency and completion order.
-	const failures = await runQueued([0, 1, 2, 3], 2, async (item, index) => {
+	const failures = await runQueued([0, 1, 2, 3], 2, async (item, i) => {
 		aWorkers++;
 		maxWorkers = Math.max(maxWorkers, aWorkers);
 		try {
 			await delay(item === 1 ? 15 : 2);
 			if (item > 0) throw new Error(`item-${item}`);
-			completed.push(index);
+			completed.push(i);
 		} finally {
 			aWorkers--;
 		}
@@ -91,6 +94,7 @@ test('workflow slots remain usable when the platform cannot chmod its lock direc
 	});
 	syncBuiltinESMExports();
 	try {
+		// hygiene-ignore single-use -- Keep the async release closure named so the test controls lock release order explicitly.
 		const release = await acquireWorkflowSlot({ name: 'chmod-unsupported-test', size: 1, directory: dir });
 		const lockPath = path.join(dir, '0.lock');
 		assert.equal(await readFile(lockPath, 'utf8'), `${process.pid}\n`);
@@ -121,8 +125,10 @@ test('workflow slot rejects invalid pool sizes before creating its lock director
 test('workflow slot waiting stops promptly when its abort signal fires', async () => {
 	const dir = await mkdtemp(path.join(os.tmpdir(), 'workflow-slot-wait-abort-'));
 	try {
+		// hygiene-ignore single-use -- Keep the async release closure named so the test controls lock release order explicitly.
 		const release = await acquireWorkflowSlot({ name: 'parallel-wait-abort', size: 1, directory: dir, pollMs: 1_000 });
 		const controller = new globalThis.AbortController();
+		// hygiene-ignore single-use -- Keep the pending acquisition promise named so the test verifies it remains blocked before release.
 		const waiting = acquireWorkflowSlot({ name: 'parallel-wait-abort', size: 1, directory: dir, pollMs: 1_000, signal: controller.signal });
 		await delay(20);
 		controller.abort(new Error('cancelled while waiting'));
@@ -153,15 +159,16 @@ test('workflow slots reclaim malformed lock records before acquiring a slot', { 
 test('workflow slot acquisition closes and removes a lock when writing its owner fails', async t => {
 	const dir = await mkdtemp(path.join(os.tmpdir(), 'workflow-slot-write-failure-'));
 	const lockPath = path.join(dir, '0.lock');
-	const writeError = new Error('could not write lock owner');
+	const writeErr = new Error('could not write lock owner');
 	let closeCount = 0;
+	// hygiene-ignore single-use -- Keep the original open callback so the mock can restore and compare the consumer implementation.
 	const originalOpen = fsPromises.open;
 	t.mock.method(fsPromises, 'open', async (filePath, ...args) => {
 		const handle = await originalOpen(filePath, ...args);
 		if (String(filePath) !== lockPath) return handle;
 		return {
 			writeFile: async () => {
-				throw writeError;
+				throw writeErr;
 			},
 			close: async () => {
 				closeCount++;
@@ -171,7 +178,7 @@ test('workflow slot acquisition closes and removes a lock when writing its owner
 	});
 	syncBuiltinESMExports();
 	try {
-		await assert.rejects(acquireWorkflowSlot({ name: 'write-failure-test', size: 1, directory: dir }), error => error === writeError);
+		await assert.rejects(acquireWorkflowSlot({ name: 'write-failure-test', size: 1, directory: dir }), err => err === writeErr);
 		assert.equal(closeCount, 1);
 		await assert.rejects(readFile(lockPath), { code: 'ENOENT' });
 	} finally {
@@ -187,13 +194,14 @@ test('workflow slots reclaim a lock owned by an exited process', { timeout: 2_00
 	const lockPath = path.join(dir, '0.lock');
 	try {
 		const staleWorker = spawn(process.execPath, ['-e', 'process.exit(0)'], { stdio: 'ignore' });
-		const deadPid = await new Promise((resolve, reject) => {
+		const deadPid = await new Promise((res, reject) => {
 			staleWorker.once('error', reject);
-			staleWorker.once('exit', () => resolve(staleWorker.pid));
+			staleWorker.once('exit', () => res(staleWorker.pid));
 		});
 		assert.ok(deadPid);
 		await writeFile(lockPath, `${deadPid}\n`);
 
+		// hygiene-ignore single-use -- Keep the async release closure named so the test controls lock release order explicitly.
 		const release = await acquireWorkflowSlot({ name: 'dead-lock-test', size: 1, directory: dir, pollMs: 1 });
 		assert.equal(await readFile(lockPath, 'utf8'), `${process.pid}\n`);
 		await release();
@@ -209,8 +217,9 @@ test('workflow slots preserve locks owned by a process that cannot be probed', a
 	const lockPath = path.join(dir, '0.lock');
 	const controller = new globalThis.AbortController();
 	let markProbed;
-	const probed = new Promise(resolve => {
-		markProbed = resolve;
+	// hygiene-ignore single-use -- Keep the probe state named so the concurrency assertion observes when the callback starts.
+	const probed = new Promise(res => {
+		markProbed = res;
 	});
 	t.mock.method(process, 'kill', () => {
 		markProbed();
@@ -218,6 +227,7 @@ test('workflow slots preserve locks owned by a process that cannot be probed', a
 	});
 	try {
 		await writeFile(lockPath, '42424242\n');
+		// hygiene-ignore single-use -- Keep the pending acquisition promise named so the test verifies it remains blocked before release.
 		const waiting = acquireWorkflowSlot({ name: 'inaccessible-lock-test', size: 1, directory: dir, pollMs: 1_000, signal: controller.signal });
 		await probed;
 		assert.equal(await readFile(lockPath, 'utf8'), '42424242\n');
@@ -259,11 +269,11 @@ test('workflow slots serialize acquisitions across processes', async () => {
 	 * @returns A promise that settles when the child process exits successfully.
 	 */
 	const runWorker = id =>
-		new Promise((resolve, reject) => {
+		new Promise((res, reject) => {
 			const worker = spawn(process.execPath, ['--input-type=module', '--eval', src, lockDir, eventPath, id], { stdio: 'ignore' });
 			worker.once('error', reject);
 			worker.once('exit', (code, signal) => {
-				if (code === 0) resolve(undefined);
+				if (code === 0) res(undefined);
 				else reject(new Error(`Workflow lock worker exited with code ${code} and signal ${signal}.`));
 			});
 		});

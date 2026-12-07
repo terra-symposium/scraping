@@ -8,6 +8,8 @@
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
+
+// API
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -18,9 +20,9 @@ import { writeSlideshow } from '@terra-symposium/reporting/slideshow';
 import { writeSpreadsheet } from '@terra-symposium/reporting/spreadsheet';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const reportingRequire = createRequire(fileURLToPath(import.meta.resolve('@terra-symposium/reporting/spreadsheet')));
-const ExcelJS = reportingRequire('exceljs');
+const ExcelJS = createRequire(fileURLToPath(import.meta.resolve('@terra-symposium/reporting/spreadsheet')))('exceljs');
 
+// @terra-test-source reporting.result-identity
 /**
  * Derives the stable identity used to replace a case in the persisted report.
  *
@@ -28,9 +30,9 @@ const ExcelJS = reportingRequire('exceljs');
  *
  * @return {string} Serialized identity dimensions.
  */
-// @terra-test-source reporting.result-identity
 const resultIdentity = result => JSON.stringify([result.domain || '', result.file, result.project, result.groups, result.title, result.viewport]);
 
+// @terra-test-source reporting.parse-tap-output
 /**
  * Parses TAP into domain-tagged records for the shared reporting artifacts.
  *
@@ -41,18 +43,17 @@ const resultIdentity = result => JSON.stringify([result.domain || '', result.fil
  *
  * @return {Array<Record<string, string | number>>} Normalized test case records.
  */
-// @terra-test-source reporting.parse-tap-output
 export const parseTapOutput = (tap, { domain, file, project = 'node' }) => {
 	const lines = tap.split(/\r?\n/u);
-	const contexts = new Map();
+	const ctx = new Map();
 	const results = [];
 	for (let index = 0; index < lines.length; index++) {
 		const line = lines[index];
 		const subtest = line.match(/^(\s*)# Subtest: (.+)$/u);
 		if (subtest) {
 			const indent = subtest[1].length;
-			for (const depth of contexts.keys()) if (depth >= indent) contexts.delete(depth);
-			contexts.set(indent, subtest[2]);
+			for (const depth of ctx.keys()) if (depth >= indent) ctx.delete(depth);
+			ctx.set(indent, subtest[2]);
 			continue;
 		}
 		const status = line.match(/^(\s*)(ok|not ok) \d+ - (.*)$/u);
@@ -72,7 +73,7 @@ export const parseTapOutput = (tap, { domain, file, project = 'node' }) => {
 			continue;
 		}
 		// hygiene-ignore single-use -- Resolve TAP subtest ancestry once so group labels preserve nesting order.
-		const ancestors = [...contexts.entries()]
+		const ancestors = [...ctx.entries()]
 			.filter(
 				// @terra-test-source reporting.tap-filter-ancestors
 				([depth]) => depth < indent,
@@ -83,7 +84,7 @@ export const parseTapOutput = (tap, { domain, file, project = 'node' }) => {
 			)
 			.map(
 				// @terra-test-source reporting.tap-map-ancestor-labels
-				([, value]) => value,
+				([, val]) => val,
 			);
 		const duration = Number(block.match(/^\s*duration_ms:\s*([\d.]+)/mu)?.[1] || 0);
 		// hygiene-ignore single-use -- Keep skip and failure classification explicit before normalizing status.
@@ -113,6 +114,7 @@ export const parseTapOutput = (tap, { domain, file, project = 'node' }) => {
 	return results;
 };
 
+// @terra-test-source reporting.update-reports
 /**
  * Replaces one completed test-file inventory and atomically refreshes the canonical artifacts.
  *
@@ -123,11 +125,10 @@ export const parseTapOutput = (tap, { domain, file, project = 'node' }) => {
  *
  * @return {Promise<void>} Resolves after workbook, deck, and merge state are written.
  */
-// @terra-test-source reporting.update-reports
 export const updateReports = async ({ outputRoot, domain, file, results }) => {
 	fs.mkdirSync(outputRoot, { recursive: true });
 	const statePath = path.join(outputRoot, 'run.json');
-	let previous = { featureFiles: [], projects: [], results: [], runDiagnostics: [] };
+	let prev = { featureFiles: [], projects: [], results: [], runDiagnostics: [] };
 	const reportPath = path.join(outputRoot, 'report.xlsx');
 	if (fs.existsSync(reportPath)) {
 		const existing = new ExcelJS.Workbook();
@@ -138,23 +139,23 @@ export const updateReports = async ({ outputRoot, domain, file, results }) => {
 			if (!metadata || !Array.isArray(metadata.featureFiles) || !Array.isArray(metadata.projects)) {
 				throw new TypeError('Invalid Scraping workbook state metadata.');
 			}
-			previous = { ...metadata, results: [] };
+			prev = { ...metadata, results: [] };
 			for (let row = 3; row <= stateSheet.rowCount; row += 1) {
-				const value = stateSheet.getCell(row, 1).value;
-				if (typeof value !== 'string') throw new TypeError('Invalid Scraping workbook state result row.');
-				previous.results.push(JSON.parse(value));
+				const val = stateSheet.getCell(row, 1).value;
+				if (typeof val !== 'string') throw new TypeError('Invalid Scraping workbook state result row.');
+				prev.results.push(JSON.parse(val));
 			}
 		} else if (fs.existsSync(statePath)) {
 			// Read the legacy sidecar only to migrate it into the workbook on this successful update.
-			previous = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+			prev = JSON.parse(fs.readFileSync(statePath, 'utf8'));
 		} else {
 			throw new TypeError('Existing Scraping workbook has no embedded merge state.');
 		}
 	} else if (fs.existsSync(statePath)) {
-		previous = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+		prev = JSON.parse(fs.readFileSync(statePath, 'utf8'));
 	}
 	// hygiene-ignore single-use -- Separate the selected suite replacement from unrelated preserved domain rows.
-	const retained = previous.results.filter(
+	const retained = prev.results.filter(
 		// @terra-test-source reporting.filter-retained-results
 		result => !(result.domain === domain && result.file === file && result.project === 'node'),
 	);
@@ -170,9 +171,9 @@ export const updateReports = async ({ outputRoot, domain, file, results }) => {
 		(a, b) => resultIdentity(a).localeCompare(resultIdentity(b)),
 	);
 	const run = {
-		featureFiles: [...new Set([...previous.featureFiles, file])].sort(),
+		featureFiles: [...new Set([...prev.featureFiles, file])].sort(),
 		projects: [
-			...previous.projects.filter(
+			...prev.projects.filter(
 				// @terra-test-source reporting.filter-projects
 				project => project.name !== 'node',
 			),
@@ -180,7 +181,7 @@ export const updateReports = async ({ outputRoot, domain, file, results }) => {
 				name: 'node',
 				configuredFiles: [
 					...new Set([
-						...(previous.projects.find(
+						...(prev.projects.find(
 							// @terra-test-source reporting.find-node-project
 							project => project.name === 'node',
 						)?.configuredFiles || []),
@@ -190,7 +191,7 @@ export const updateReports = async ({ outputRoot, domain, file, results }) => {
 			},
 		],
 		results: mergedResults,
-		runDiagnostics: previous.runDiagnostics || [],
+		runDiagnostics: prev.runDiagnostics || [],
 	};
 	const deckPath = path.join(outputRoot, 'report.pptx');
 	const tempWorkbook = `${reportPath}.${process.pid}.tmp.xlsx`;
@@ -216,9 +217,7 @@ export const updateReports = async ({ outputRoot, domain, file, results }) => {
 		const summary = workbook.getWorksheet('Summary');
 		if (summary) summary.getCell(1, 1).value = 'Domain';
 		for (const sheet of workbook.worksheets) {
-			if (!['Summary', 'Projects', 'Run diagnostics', 'Load timings'].includes(sheet.name)) {
-				sheet.getCell(1, 2).value = 'Test file / group';
-			}
+			if (!['Summary', 'Projects', 'Run diagnostics', 'Load timings'].includes(sheet.name)) sheet.getCell(1, 2).value = 'Test file / group';
 		}
 		const stateSheet = workbook.addWorksheet('_TestState');
 		stateSheet.state = 'veryHidden';

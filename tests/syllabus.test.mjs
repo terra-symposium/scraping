@@ -9,30 +9,30 @@ IMPORTS
 
 // API
 import assert from 'node:assert/strict';
-import { Buffer } from 'node:buffer';
 import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { fetchAustralianSyllabus, isAustralianSyllabusPageReady, normalizeSyllabusDocument, prepareAustralianSyllabusPage } from '@terra-symposium/scraping/workflows/syllabus';
+
+// COMPONENTS
+import { Buffer } from 'node:buffer';
 import AdmZip from 'adm-zip';
-import {
-	AUSTRALIAN_SYLLABUS_SOURCES,
-	fetchAustralianSyllabus,
-	isAustralianSyllabusPageReady,
-	normalizeSyllabusDocument,
-	prepareAustralianSyllabusPage,
-} from '@terra-symposium/scraping/workflows/syllabus';
+
+// DATA
+import { AUSTRALIAN_SYLLABUS_SOURCES } from '@terra-symposium/scraping/workflows/syllabus';
 
 // Verify archive normalization selects the first syllabus document and skips support files.
+
 /*//////////////////////////////////////////////////
 TESTS
 //////////////////////////////////////////////////*/
 
 test('curriculum source table covers every supported jurisdiction with an HTTPS page', () => {
 	assert.deepEqual(Object.keys(AUSTRALIAN_SYLLABUS_SOURCES).sort(), ['ACT', 'NSW', 'NT', 'QLD', 'SA', 'TAS', 'VIC', 'WA']);
-	for (const [state, source] of Object.entries(AUSTRALIAN_SYLLABUS_SOURCES)) {
-		assert.equal(new URL(source.url).protocol, 'https:', `${state} source should use HTTPS`);
-		assert.ok(new URL(source.url).hostname, `${state} source should have a host`);
+	for (const [state, src] of Object.entries(AUSTRALIAN_SYLLABUS_SOURCES)) {
+		assert.equal(new URL(src.url).protocol, 'https:', `${state} source should use HTTPS`);
+		assert.ok(new URL(src.url).hostname, `${state} source should have a host`);
 	}
 	assert.equal(AUSTRALIAN_SYLLABUS_SOURCES.NSW.syllabusName, 'English K–10 (2022)');
 });
@@ -63,15 +63,15 @@ test('syllabus archive extraction confines hostile entry paths to its output dir
 	const root = await mkdtemp(path.join(os.tmpdir(), 'scraping-syllabus-zip-slip-'));
 	try {
 		const archivePath = path.join(root, 'hostile.zip');
-		const outputDirectory = path.join(root, 'output');
+		const outputDir = path.join(root, 'output');
 		const archive = new AdmZip();
 		archive.addFile('../../../../escape.docx', Buffer.from('safe extracted content'));
 		archive.writeZip(archivePath);
 
-		const result = await normalizeSyllabusDocument(archivePath, { outputDirectory });
+		const result = await normalizeSyllabusDocument(archivePath, { outputDirectory: outputDir });
 
 		assert.equal(result.fileName, 'escape.docx');
-		assert.equal(result.filePath, path.join(outputDirectory, 'hostile', 'escape.docx'));
+		assert.equal(result.filePath, path.join(outputDir, 'hostile', 'escape.docx'));
 		assert.equal(await readFile(result.filePath, 'utf8'), 'safe extracted content');
 		await assert.rejects(access(path.join(root, 'escape.docx')), { code: 'ENOENT' });
 	} finally {
@@ -118,13 +118,13 @@ test('syllabus normalization rejects unsupported files and archives without syll
 
 // @terra-test-id syllabus.prepare.navigate
 test('syllabus page preparation navigates to the configured source only when needed', async () => {
-	let currentUrl = 'about:blank';
+	let currUrl = 'about:blank';
 	const navigations = [];
 	const page = {
-		url: () => currentUrl,
+		url: () => currUrl,
 		goto: async url => {
 			navigations.push(url);
-			currentUrl = url;
+			currUrl = url;
 		},
 	};
 
@@ -137,6 +137,7 @@ test('syllabus page preparation navigates to the configured source only when nee
 // @terra-test-id syllabus.prepare.invalid-state-no-navigation
 test('syllabus page preparation rejects an unknown state before navigating', async () => {
 	const navigations = [];
+	// hygiene-ignore single-use -- Keep the fake syllabus page as a fixture so navigation and readiness calls share state.
 	const page = {
 		url: () => 'about:blank',
 		goto: async url => navigations.push(url),
@@ -151,18 +152,18 @@ test('NSW syllabus preparation fills the picker and selects every enabled checkb
 	const calls = [];
 	const checks = [false, false, true];
 	const disabled = [false, true, false];
-	const checkboxes = checks.map((checked, index) => ({
-		isDisabled: async () => disabled[index],
+	const checkboxes = checks.map((checked, i) => ({
+		isDisabled: async () => disabled[i],
 		isChecked: async () => checked,
-		click: async options => {
-			calls.push(['checkbox-click', index, options]);
-			checks[index] = true;
+		click: async opts => {
+			calls.push(['checkbox-click', i, opts]);
+			checks[i] = true;
 		},
 	}));
 	const page = {
 		url: () => AUSTRALIAN_SYLLABUS_SOURCES.NSW.url,
 		locator: selector => {
-			if (selector === '.custom-view__syllabus-container #search') return { fill: async value => calls.push(['fill', value]) };
+			if (selector === '.custom-view__syllabus-container #search') return { fill: async val => calls.push(['fill', val]) };
 			if (selector === '.custom-view__syllabus-container label') return { filter: () => ({ first: () => ({ click: async () => calls.push(['choose']) }) }) };
 			if (selector === '.tree-picker-id-primary-group, .tree-picker-id-secondary-group')
 				return {
@@ -172,8 +173,8 @@ test('NSW syllabus preparation fills the picker and selects every enabled checkb
 			if (selector === '.tree-picker-id-content input')
 				return {
 					first: () => ({
-						check: async options => {
-							calls.push(['content-check', options]);
+						check: async opts => {
+							calls.push(['content-check', opts]);
 							throw new Error('Optional content checkbox is unavailable.');
 						},
 					}),
@@ -185,7 +186,7 @@ test('NSW syllabus preparation fills the picker and selects every enabled checkb
 	assert.equal(await prepareAustralianSyllabusPage(page, 'NSW', { syllabusName: 'English K–10' }), page);
 	assert.deepEqual(calls.slice(0, 3), [['fill', 'English K–10'], ['choose'], ['ready']]);
 	assert.deepEqual(
-		calls.filter(([kind]) => kind === 'checkbox-click').map(([, index]) => index),
+		calls.filter(([kind]) => kind === 'checkbox-click').map(([, i]) => i),
 		[0],
 	);
 	assert.equal(checks[1], false);
@@ -211,6 +212,7 @@ test('syllabus readiness rejects login routes and sign-in pages', async () => {
 // @terra-test-id syllabus.page-readiness-errors
 test('syllabus readiness treats body visibility and text errors as not ready', async () => {
 	const url = AUSTRALIAN_SYLLABUS_SOURCES.QLD.url;
+	// hygiene-ignore single-use -- Keep the visibility failure fixture named so its expected optional-wait behavior is clear.
 	const visibilityFailure = {
 		url: () => url,
 		locator: () => ({
@@ -220,6 +222,7 @@ test('syllabus readiness treats body visibility and text errors as not ready', a
 			innerText: async () => 'ignored',
 		}),
 	};
+	// hygiene-ignore single-use -- Keep the text failure fixture named so the fallback content assertion is isolated.
 	const textFailure = {
 		url: () => url,
 		locator: () => ({
@@ -277,23 +280,23 @@ test('syllabus download completes interactive authentication and closes each ses
 						assert.equal(selector, 'body');
 						return { isVisible: async () => true, innerText: async () => 'Curriculum resources' };
 					},
-					getByRole: (role, options) => {
+					getByRole: (role, opts) => {
 						assert.equal(role, 'button');
-						assert.equal(options.name.toString(), '/download as word/i');
+						assert.equal(opts.name.toString(), '/download as word/i');
 						return { click: async () => {} };
 					},
 					waitForEvent: async event => {
 						assert.equal(event, 'download');
-						return { suggestedFilename: () => 'Queensland Curriculum.docx', saveAs: async target => writeFile(target, Buffer.from('downloaded syllabus')) };
+						return { suggestedFilename: () => 'Queensland Curriculum.docx', saveAs: async tgt => writeFile(tgt, Buffer.from('downloaded syllabus')) };
 					},
 				};
 				return {
 					browser: {},
 					context: {
 						newPage: async () => page,
-						storageState: async ({ path: target }) => {
+						storageState: async ({ path: tgt }) => {
 							storedAuthentication = true;
-							await writeFile(target, JSON.stringify({ cookies: [], origins: [] }));
+							await writeFile(tgt, JSON.stringify({ cookies: [], origins: [] }));
 						},
 					},
 					close: async () => closedModes.push(headed),
@@ -336,18 +339,18 @@ test('authenticated syllabus download reports a missing Word download and closes
 								assert.equal(selector, 'body');
 								return { isVisible: async () => true, innerText: async () => 'Curriculum resources' };
 							},
-							getByRole: (role, options) => {
+							getByRole: (role, opts) => {
 								assert.equal(role, 'button');
-								assert.equal(options.name.toString(), '/download as word/i');
+								assert.equal(opts.name.toString(), '/download as word/i');
 								return { click: async () => {} };
 							},
-							waitForEvent: async (event, options) => {
+							waitForEvent: async (event, opts) => {
 								assert.equal(event, 'download');
-								assert.equal(options.timeout, 30_000);
+								assert.equal(opts.timeout, 30_000);
 								throw new Error('download event timed out');
 							},
 						}),
-						storageState: async ({ path: target }) => writeFile(target, JSON.stringify({ cookies: [], origins: [] })),
+						storageState: async ({ path: tgt }) => writeFile(tgt, JSON.stringify({ cookies: [], origins: [] })),
 					},
 					close: async () => closeCount++,
 				}),
@@ -364,6 +367,7 @@ test('authenticated syllabus download reports a missing Word download and closes
 test('syllabus download preserves a save failure and closes its session', async () => {
 	const root = await mkdtemp(path.join(os.tmpdir(), 'syllabus-save-failure-'));
 	let closeCount = 0;
+	// hygiene-ignore single-use -- Keep the fake syllabus page as a fixture so navigation and readiness calls share state.
 	const page = {
 		url: () => AUSTRALIAN_SYLLABUS_SOURCES.QLD.url,
 		goto: async () => {},
@@ -371,9 +375,9 @@ test('syllabus download preserves a save failure and closes its session', async 
 			assert.equal(selector, 'body');
 			return { isVisible: async () => true, innerText: async () => 'Curriculum resources' };
 		},
-		getByRole: (role, options) => {
+		getByRole: (role, opts) => {
 			assert.equal(role, 'button');
-			assert.equal(options.name.toString(), '/download as word/i');
+			assert.equal(opts.name.toString(), '/download as word/i');
 			return { click: async () => {} };
 		},
 		waitForEvent: async event => {

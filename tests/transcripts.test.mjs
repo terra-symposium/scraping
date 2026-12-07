@@ -14,8 +14,11 @@ import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
-import { URL, fileURLToPath } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+
+// DATA
+import { URL } from 'node:url';
 
 /*//////////////////////////////////////////////////
 HELPERS
@@ -94,7 +97,7 @@ test('transcript inventory reports coverage and removes URL secrets from mapped 
 		assert.equal(manifest.weeks[1].status, 'partial');
 		assert.equal(manifest.missingExpectedMeetings[0].id, 'missing-02');
 		assert.equal(
-			manifest.unmatchedSources.some(source => source.source.endsWith('Week 03 notes.md')),
+			manifest.unmatchedSources.some(src => src.source.endsWith('Week 03 notes.md')),
 			false,
 		);
 		assert.doesNotMatch(manifestText, /user:password|token=private|#session|must not be copied/u);
@@ -178,7 +181,7 @@ test('transcript inventory withholds ambiguous basename metadata from every matc
 			[{}, {}],
 		);
 		assert.deepEqual(
-			manifest.unmatchedSources.map(source => source.reason),
+			manifest.unmatchedSources.map(src => src.reason),
 			['ambiguous-mapping-basename', 'ambiguous-mapping-basename'],
 		);
 		assert.doesNotMatch(manifestText, /Wrong source|archive-a|archive-b/u);
@@ -222,7 +225,7 @@ test('expected meetings distinguish wrong-week, unresolved-week, and optional ga
 		assert.equal(result.status, 0, result.stderr);
 		const manifest = JSON.parse(await readFile(path.join(output, 'transcripts-manifest.json'), 'utf8'));
 		assert.deepEqual(
-			manifest.weeks.flatMap(week => week.expectedMeetings.map(meeting => [meeting.id, meeting.status, meeting.matchedSources.map(source => source.week)])),
+			manifest.weeks.flatMap(week => week.expectedMeetings.map(meeting => [meeting.id, meeting.status, meeting.matchedSources.map(src => src.week)])),
 			[
 				['class-03', 'wrong-week', [1]],
 				['optional-missing', 'missing', []],

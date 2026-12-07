@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * src/cli/transcripts.mjs
+ * Collects and reports transcript records from authorized course sources.
  */
 /*
  * Inventory locally collected Canvas/Zoom/Kaltura transcripts by course week.
@@ -36,6 +37,7 @@ if (args.includes('--help') || args.includes('-h')) {
 	console.log('Usage: canvas-transcripts --input=EXPORT_DIR --output=TRANSCRIPT_DIR [--weeks=12] [--mapping=SOURCE_MAP.json] [--expected=EXPECTED_MEETINGS.json]');
 	process.exit(0);
 }
+// @terra-test-source transcripts.get-option-value
 /**
  * Reads the value of a command-line option without consuming the process arguments.
  *
@@ -43,8 +45,7 @@ if (args.includes('--help') || args.includes('-h')) {
  *
  * @return {string|undefined} The first matching option value, if supplied.
  */
-// @terra-test-source transcripts.get-option-value
-function getOptionValue(name) {
+function getOptVal(name) {
 	const prefix = `--${name}=`;
 	for (const arg of args) {
 		if (arg.startsWith(prefix)) return arg.slice(prefix.length);
@@ -52,13 +53,13 @@ function getOptionValue(name) {
 	return undefined;
 }
 
-const inputArg = getOptionValue('input');
-const outputArg = getOptionValue('output');
-const weeks = Number(getOptionValue('weeks') || 12);
+const inputArg = getOptVal('input');
+const outputArg = getOptVal('output');
+const weeks = Number(getOptVal('weeks') || 12);
 const inputRoot = path.resolve(inputArg || '.');
 const outputRoot = path.resolve(outputArg || '.');
-const mappingArg = getOptionValue('mapping');
-const expectedArg = getOptionValue('expected');
+const mappingArg = getOptVal('mapping');
+const expectedArg = getOptVal('expected');
 /**
  * Transcript records collected from valid source files.
  * @type {TranscriptEntry[]} - Sorted before writing the final week manifest.
@@ -77,7 +78,7 @@ const readErrs = [];
 const mappingInput = await readJson(mappingArg, 'source mapping');
 const rawMapping = mappingInput.value;
 const rawMappingRecord = isRecord(rawMapping) ? rawMapping : undefined;
-const mappingObjectValue = (rawMappingRecord && rawMappingRecord.sources) || rawMapping || {};
+const mappingObjectVal = (rawMappingRecord && rawMappingRecord.sources) || rawMapping || {};
 /**
  * Explicit path-to-metadata mappings loaded from the source map.
  * @type {Map<string, MappingRecord>} - Keys are normalized relative paths.
@@ -117,18 +118,19 @@ const manifest = {
 HELPERS
 //////////////////////////////////////////////////*/
 
+// @terra-test-source transcripts.is-record
 /**
  * Checks whether an unknown value is an object with named fields.
  *
- * @param {unknown} value - Value to inspect.
+ * @param {unknown} val - Value to inspect.
  *
  * @return {value is Record<string, unknown>} Whether the value is a non-array object.
  */
-// @terra-test-source transcripts.is-record
-function isRecord(value) {
-	return typeof value === 'object' && value !== null && !Array.isArray(value);
+function isRecord(val) {
+	return typeof val === 'object' && val !== null && !Array.isArray(val);
 }
 
+// @terra-test-source transcripts.is-expected-meeting
 /**
  * Checks whether an expected-meeting record has the fields used by matching and reporting.
  *
@@ -136,7 +138,6 @@ function isRecord(value) {
  *
  * @return {value is ExpectedMeeting} Whether the record satisfies the inventory contract.
  */
-// @terra-test-source transcripts.is-expected-meeting
 function isExpectedMeeting(v) {
 	if (
 		!isRecord(v) ||
@@ -154,22 +155,23 @@ function isExpectedMeeting(v) {
 	return true;
 }
 
+// @terra-test-source transcripts.is-string-array
 /**
  * Checks whether every member of a JSON value is a string.
  *
- * @param {unknown} value - Candidate array from parsed metadata.
+ * @param {unknown} val - Candidate array from parsed metadata.
  *
  * @return {value is string[]} Whether the value is a string array.
  */
-// @terra-test-source transcripts.is-string-array
-function isStringArray(value) {
-	if (!Array.isArray(value)) return false;
-	for (const item of value) {
+function isStringArray(val) {
+	if (!Array.isArray(val)) return false;
+	for (const item of val) {
 		if (typeof item !== 'string') return false;
 	}
 	return true;
 }
 
+// @terra-test-source transcripts.hash
 /**
  * Computes a stable SHA-256 digest for transcript input bytes.
  *
@@ -177,37 +179,37 @@ function isStringArray(value) {
  *
  * @return {string} Lowercase hexadecimal digest.
  */
-// @terra-test-source transcripts.hash
 function hash(bytes) {
 	return createHash('sha256').update(bytes).digest('hex');
 }
 
+// @terra-test-source transcripts.norm-lookup
 /**
  * Normalizes a source path for matching against the explicit mapping file.
  *
- * @param {unknown} value - Candidate path or name from source metadata.
+ * @param {unknown} val - Candidate path or name from source metadata.
  *
  * @return {string} Lowercase slash-separated lookup key.
  */
-// @terra-test-source transcripts.norm-lookup
-function normLookup(value) {
-	return String(value).replaceAll('\\', '/').replace(/^\.\//, '').toLocaleLowerCase();
+function normLookup(val) {
+	return String(val).replaceAll('\\', '/').replace(/^\.\//, '').toLocaleLowerCase();
 }
 
+// @terra-test-source transcripts.norm-match
 /**
  * Removes punctuation and case differences before expected-meeting matching.
  *
- * @param {unknown} value - Source name, title, or configured meeting identifier.
+ * @param {unknown} val - Source name, title, or configured meeting identifier.
  *
  * @return {string} Alphanumeric lowercase matching token.
  */
-// @terra-test-source transcripts.norm-match
-function normMatch(value) {
-	return String(value)
+function normMatch(val) {
+	return String(val)
 		.toLocaleLowerCase()
 		.replace(/[^\p{L}\p{N}]+/gu, '');
 }
 
+// @terra-test-source transcripts.read-json
 /**
  * Reads and hashes an optional JSON input file without retaining its path in the report.
  *
@@ -216,7 +218,6 @@ function normMatch(value) {
  *
  * @return {Promise<{value: unknown, name: string|undefined, sha256: string|undefined}>} Parsed value and file provenance.
  */
-// @terra-test-source transcripts.read-json
 async function readJson(arg, label) {
 	if (!arg) return { value: undefined, name: undefined, sha256: undefined };
 	const fullPath = path.resolve(arg);
@@ -228,6 +229,7 @@ async function readJson(arg, label) {
 	}
 }
 
+// @terra-test-source transcripts.compare-weeks
 /**
  * Compares numeric week candidates in ascending order.
  *
@@ -236,11 +238,11 @@ async function readJson(arg, label) {
  *
  * @return {number} Negative, zero, or positive according to numeric order.
  */
-// @terra-test-source transcripts.compare-weeks
 function compNums(l, r) {
 	return l - r;
 }
 
+// @terra-test-source transcripts.compare-sources
 /**
  * Compares transcript entries by their source-relative paths.
  *
@@ -249,11 +251,11 @@ function compNums(l, r) {
  *
  * @return {number} Locale comparison result for the source paths.
  */
-// @terra-test-source transcripts.compare-sources
 function compSrcEntries(l, r) {
 	return l.source.localeCompare(r.source);
 }
 
+// @terra-test-source transcripts.expected-report
 /**
  * Builds expected-meeting status by matching configured identifiers against collected transcripts.
  *
@@ -261,9 +263,9 @@ function compSrcEntries(l, r) {
  *
  * @return {object} Status and matched source details for the requested meeting.
  */
-// @terra-test-source transcripts.expected-report
 function createExpectedMeetingReport(rawMeeting) {
-	const meeting = /** @type {ExpectedMeeting} */ (rawMeeting);
+	const meeting = // @terra-test-source transcripts.meeting-match
+		/** @type {ExpectedMeeting} */ (rawMeeting);
 	const week = Number(meeting.week);
 	const matched = [];
 	for (const entry of entries) {
@@ -284,6 +286,7 @@ function createExpectedMeetingReport(rawMeeting) {
 	return { id: meeting.id, week, title: meeting.title || meeting.id, required: meeting.required !== false, status, matchedSources: matchedSrcs };
 }
 
+// @terra-test-source transcripts.entry-matches-meeting
 /**
  * Checks the transcript names and metadata that an expected-meeting record declares as matches.
  *
@@ -292,7 +295,6 @@ function createExpectedMeetingReport(rawMeeting) {
  *
  * @return {boolean} Whether any configured token occurs in any transcript identifier.
  */
-// @terra-test-source transcripts.meeting-match
 function entryMatchesMeeting(entry, meeting) {
 	const configuredIds = [];
 	if (Array.isArray(meeting.matchAny)) configuredIds.push(...meeting.matchAny);
@@ -303,11 +305,11 @@ function entryMatchesMeeting(entry, meeting) {
 		const token = normMatch(configuredId);
 		if (token) tokens.push(token);
 	}
-	const candidateValues = [entry.source, entry.name, entry.metadata.meetingTitle];
-	if (isStringArray(entry.metadata.expectedIds)) candidateValues.push(...entry.metadata.expectedIds);
-	for (const candidateValue of candidateValues) {
-		if (!candidateValue) continue;
-		const candidateMatchText = normMatch(candidateValue);
+	const candidateVals = [entry.source, entry.name, entry.metadata.meetingTitle];
+	if (isStringArray(entry.metadata.expectedIds)) candidateVals.push(...entry.metadata.expectedIds);
+	for (const candidateVal of candidateVals) {
+		if (!candidateVal) continue;
+		const candidateMatchText = normMatch(candidateVal);
 		for (const token of tokens) {
 			if (candidateMatchText.includes(token)) return true;
 		}
@@ -315,6 +317,7 @@ function entryMatchesMeeting(entry, meeting) {
 	return false;
 }
 
+// @terra-test-source transcripts.matched-source
 /**
  * Converts a transcript entry into the source reference stored in expected-meeting reports.
  *
@@ -322,11 +325,11 @@ function entryMatchesMeeting(entry, meeting) {
  *
  * @return {{source: string, week: number|null, sha256: string}} Compact source provenance.
  */
-// @terra-test-source transcripts.matched-source
 function toMatchedSrc(entry) {
 	return { source: entry.source, week: entry.week ?? null, sha256: entry.sha256 };
 }
 
+// @terra-test-source transcripts.report-file
 /**
  * Selects report fields and names the transcript extension as its output format.
  *
@@ -334,7 +337,6 @@ function toMatchedSrc(entry) {
  *
  * @return {object} Public fields written into one week report.
  */
-// @terra-test-source transcripts.report-file
 function toReportFile(entry) {
 	return {
 		name: entry.name,
@@ -349,6 +351,7 @@ function toReportFile(entry) {
 	};
 }
 
+// @terra-test-source transcripts.render-week
 /**
  * Renders the unique transcript records assigned to one week, including their provenance headers.
  *
@@ -357,7 +360,6 @@ function toReportFile(entry) {
  *
  * @return {string} Plain-text contents for the week file.
  */
-// @terra-test-source transcripts.render-week
 function renderWeekBody(unique, week) {
 	if (!unique.length)
 		return `No transcript file was assigned to Week ${String(week).padStart(2, '0')} in this run. See transcripts-manifest.json for unresolved files, expected meetings, and capture gaps.`;
@@ -366,6 +368,7 @@ function renderWeekBody(unique, week) {
 	return rendered.join('\n\n---\n\n');
 }
 
+// @terra-test-source transcripts.render-transcript
 /**
  * Formats a transcript and its approved provenance as one plain-text section.
  *
@@ -373,10 +376,9 @@ function renderWeekBody(unique, week) {
  *
  * @return {string} Transcript section with source, digest, week evidence, and provenance.
  */
-// @terra-test-source transcripts.render-transcript
 function renderTranscript(entry) {
 	const metadataLines = [];
-	for (const [key, value] of Object.entries(entry.metadata)) metadataLines.push(fmtMetadataField(key, value));
+	for (const [key, val] of Object.entries(entry.metadata)) metadataLines.push(fmtMetadataField(key, val));
 	return `${[
 		`Source: ${entry.source}`,
 		`SHA-256: ${entry.sha256}`,
@@ -386,17 +388,17 @@ function renderTranscript(entry) {
 	].join('\n')}\n\n${entry.text}`;
 }
 
+// @terra-test-source transcripts.format-metadata
 /**
  * Converts one approved metadata value to the display form used in transcript headers.
  *
  * @param {string} key - Metadata field name.
- * @param {unknown} value - Approved field value.
+ * @param {unknown} val - Approved field value.
  *
  * @return {string} Human-readable key-value line.
  */
-// @terra-test-source transcripts.format-metadata
-function fmtMetadataField(key, value) {
-	return `${key}: ${Array.isArray(value) ? value.join(', ') : value}`;
+function fmtMetadataField(key, val) {
+	return `${key}: ${Array.isArray(val) ? val.join(', ') : val}`;
 }
 
 if (!inputArg || !outputArg || !Number.isInteger(weeks) || weeks < 1) {
@@ -405,8 +407,8 @@ if (!inputArg || !outputArg || !Number.isInteger(weeks) || weeks < 1) {
 }
 if (inputRoot === outputRoot) throw new Error('Input and output directories must differ.');
 await mkdir(outputRoot, { recursive: true });
-if (!isRecord(mappingObjectValue)) throw new Error('Source mapping must be an object keyed by source-relative path or filename.');
-for (const [key, rawRecord] of Object.entries(mappingObjectValue)) {
+if (!isRecord(mappingObjectVal)) throw new Error('Source mapping must be an object keyed by source-relative path or filename.');
+for (const [key, rawRecord] of Object.entries(mappingObjectVal)) {
 	let hasValidStringMetadata = true;
 	for (const field of ['recordingUrl', 'meetingTitle', 'meetingDate', 'platform', 'captureMethod', 'transcriptOrigin', 'language', 'visibleVerification', 'captionStatus']) {
 		if (rawRecord && isRecord(rawRecord) && rawRecord[field] !== undefined && typeof rawRecord[field] !== 'string') {
@@ -429,13 +431,13 @@ for (const [key, rawRecord] of Object.entries(mappingObjectValue)) {
 }
 const pendingDirs = [{ directory: inputRoot, entries: await readdir(inputRoot, { withFileTypes: true }), index: 0 }];
 while (pendingDirs.length) {
-	const current = pendingDirs[pendingDirs.length - 1];
-	if (current.index >= current.entries.length) {
+	const curr = pendingDirs[pendingDirs.length - 1];
+	if (curr.index >= curr.entries.length) {
 		pendingDirs.pop();
 		continue;
 	}
-	const entry = current.entries[current.index++];
-	const full = path.join(current.directory, entry.name);
+	const entry = curr.entries[curr.index++];
+	const full = path.join(curr.directory, entry.name);
 	const outputRelativePath = path.relative(outputRoot, full);
 	if (outputRelativePath === '' || (!outputRelativePath.startsWith(`..${path.sep}`) && !path.isAbsolute(outputRelativePath))) continue;
 	if (entry.isDirectory()) {
@@ -576,6 +578,12 @@ for (let week = 1; week <= weeks; week++) {
 }
 await writeFile(path.join(outputRoot, 'transcripts-manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 // @terra-test-source transcripts.summarize-report
+// hygiene-ignore single-use -- Keep final counters separate from the module-level inventory loop so the CLI summary runs after files are written.
+/**
+ * Summarizes generated week, duplicate, and source-match outcomes for the CLI.
+ *
+ * @return Counts and identifiers describing the completed transcript inventory.
+ */
 function summarizeReport() {
 	let foundWeeks = 0;
 	const partialWeeks = [];

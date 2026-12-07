@@ -36,32 +36,32 @@ test('browser launch applies options, loads saved state, and closes owned resour
 	const root = await mkdtemp(path.join(os.tmpdir(), 'browser-launch-'));
 	const storageStatePath = path.join(root, 'state.json');
 	await writeFile(storageStatePath, JSON.stringify({ cookies: [], origins: [] }));
-	let launchOptions;
-	let contextOptions;
-	let contextCloseCount = 0;
+	let launchOpts;
+	let ctxOpts;
+	let ctxCloseCount = 0;
 	let browserCloseCount = 0;
-	const context = { close: async () => contextCloseCount++ };
+	const ctx = { close: async () => ctxCloseCount++ };
 	const browser = {
-		newContext: async options => {
-			contextOptions = options;
-			return context;
+		newContext: async opts => {
+			ctxOpts = opts;
+			return ctx;
 		},
 		close: async () => browserCloseCount++,
 	};
-	t.mock.method(chromium, 'launch', async options => {
-		launchOptions = options;
+	t.mock.method(chromium, 'launch', async opts => {
+		launchOpts = opts;
 		return browser;
 	});
 	try {
 		const session = await launchWorkflowSession({ headed: true, storageStatePath, channel: 'chrome', executablePath: '/usr/bin/chromium', args: ['--no-sandbox'], acceptDownloads: false });
 
-		assert.deepEqual(launchOptions, { headless: false, channel: 'chrome', executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
-		assert.deepEqual(contextOptions, { acceptDownloads: false, storageState: storageStatePath });
+		assert.deepEqual(launchOpts, { headless: false, channel: 'chrome', executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] });
+		assert.deepEqual(ctxOpts, { acceptDownloads: false, storageState: storageStatePath });
 		assert.equal(session.browser, browser);
-		assert.equal(session.context, context);
+		assert.equal(session.context, ctx);
 		await session.close();
 		await session.close();
-		assert.equal(contextCloseCount, 1);
+		assert.equal(ctxCloseCount, 1);
 		assert.equal(browserCloseCount, 1);
 	} finally {
 		await rm(root, { recursive: true, force: true });
@@ -71,16 +71,17 @@ test('browser launch applies options, loads saved state, and closes owned resour
 // @terra-test-id browser.launch-missing-state
 test('browser launch omits a missing saved-state path and uses secure defaults', async t => {
 	const root = await mkdtemp(path.join(os.tmpdir(), 'browser-missing-state-'));
-	let launchOptions;
-	let contextOptions;
-	t.mock.method(chromium, 'launch', async options => {
-		launchOptions = options;
-		return { newContext: async options => ((contextOptions = options), { close: async () => {} }), close: async () => {} };
+	let launchOpts;
+	let ctxOpts;
+	t.mock.method(chromium, 'launch', async opts => {
+		launchOpts = opts;
+		return { newContext: async opts => ((ctxOpts = opts), { close: async () => {} }), close: async () => {} };
 	});
 	try {
+		// hygiene-ignore single-use -- Keep the awaited browser session handle until its state and cleanup assertions complete.
 		const session = await launchWorkflowSession({ storageStatePath: path.join(root, 'not-created.json') });
-		assert.deepEqual(launchOptions, { headless: true });
-		assert.deepEqual(contextOptions, { acceptDownloads: true });
+		assert.deepEqual(launchOpts, { headless: true });
+		assert.deepEqual(ctxOpts, { acceptDownloads: true });
 		await session.close();
 	} finally {
 		await rm(root, { recursive: true, force: true });
@@ -89,11 +90,11 @@ test('browser launch omits a missing saved-state path and uses secure defaults',
 
 // @terra-test-id browser.launch-context-failure
 test('browser launch closes Chromium when context creation fails and preserves the original error', async t => {
-	const contextError = new Error('browser context could not be created');
+	const ctxErr = new Error('browser context could not be created');
 	let browserCloseCount = 0;
 	t.mock.method(chromium, 'launch', async () => ({
 		newContext: async () => {
-			throw contextError;
+			throw ctxErr;
 		},
 		close: async () => {
 			browserCloseCount++;
@@ -101,21 +102,22 @@ test('browser launch closes Chromium when context creation fails and preserves t
 		},
 	}));
 
-	await assert.rejects(launchWorkflowSession(), error => error === contextError);
+	await assert.rejects(launchWorkflowSession(), err => err === ctxErr);
 	assert.equal(browserCloseCount, 1);
 });
 
 // @terra-test-id browser.launch-persistent-close
 test('persistent browser sessions close their context once and tolerate a close error', async t => {
 	let closeCount = 0;
-	const context = {
+	// hygiene-ignore single-use -- Keep one persistent-context fixture so the mock launcher and close-count assertions observe the same object.
+	const ctx = {
 		browser: () => ({}),
 		close: async () => {
 			closeCount++;
 			throw new Error('persistent context already closed');
 		},
 	};
-	t.mock.method(chromium, 'launchPersistentContext', async () => context);
+	t.mock.method(chromium, 'launchPersistentContext', async () => ctx);
 	const session = await launchWorkflowSession({ userDataDir: 'temporary-profile' });
 	await session.close();
 	await session.close();
@@ -125,10 +127,7 @@ test('persistent browser sessions close their context once and tolerate a close 
 // @terra-test-id browser.launch-persistent-missing-browser
 test('persistent launch closes its context when Playwright exposes no Browser handle', async t => {
 	let closeCount = 0;
-	t.mock.method(chromium, 'launchPersistentContext', async () => ({
-		browser: () => null,
-		close: async () => closeCount++,
-	}));
+	t.mock.method(chromium, 'launchPersistentContext', async () => ({ browser: () => null, close: async () => closeCount++ }));
 
 	await assert.rejects(launchWorkflowSession({ userDataDir: 'temporary-profile' }), /did not expose a Browser handle/u);
 	assert.equal(closeCount, 1);
@@ -150,7 +149,7 @@ test('workflow session wrapper preserves callback results and errors while clean
 		withWorkflowSession({}, async () => {
 			throw expectedErr;
 		}),
-		error => error === expectedErr,
+		err => err === expectedErr,
 	);
 	assert.deepEqual(closed, [0, 1]);
 });
@@ -207,16 +206,16 @@ test('interactive authentication saves state and returns in the requested browse
 						 *
 						 * @param target - Destination file requested by the workflow.
 						 */
-						async storageState({ path: target }) {
-							await mkdir(path.dirname(target), { recursive: true });
-							await writeFile(target, JSON.stringify({ cookies: [], origins: [] }));
+						async storageState({ path: tgt }) {
+							await mkdir(path.dirname(tgt), { recursive: true });
+							await writeFile(tgt, JSON.stringify({ cookies: [], origins: [] }));
 						},
 					},
 					close: async () => closedModes.push(headed),
 				};
 			},
-			open: async context => context,
-			isReady: async context => context.authenticated,
+			open: async ctx => ctx,
+			isReady: async ctx => ctx.authenticated,
 			onInteractiveStart: () => {
 				interactiveStarts++;
 			},
@@ -243,7 +242,7 @@ test('interactive-start callback failures close the currently open session and p
 	const root = await mkdtemp(path.join(os.tmpdir(), 'browser-auth-start-failure-'));
 	const storageStatePath = path.join(root, 'state.json');
 	const closedModes = [];
-	const callbackError = new Error('interactive sign-in notice failed');
+	const callbackErr = new Error('interactive sign-in notice failed');
 	try {
 		await assert.rejects(
 			authenticateWorkflow({
@@ -260,13 +259,13 @@ test('interactive-start callback failures close the currently open session and p
 					},
 					close: async () => closedModes.push(headed),
 				}),
-				open: async context => context,
+				open: async ctx => ctx,
 				isReady: async () => false,
 				onInteractiveStart: () => {
-					throw callbackError;
+					throw callbackErr;
 				},
 			}),
-			error => error === callbackError,
+			err => err === callbackErr,
 		);
 		assert.deepEqual(closedModes, [false, true]);
 		await assert.rejects(access(storageStatePath));
@@ -288,7 +287,7 @@ test('non-interactive authentication rejects invalid state and closes its sessio
 				storageStatePath: path.join(root, 'storage-state.json'),
 				authenticationRequiredMessage: 'Sign-in is required.',
 				createSession: async () => ({ browser: {}, context: { storageState: async () => (storageSaved = true) }, close: async () => closed++ }),
-				open: async context => context,
+				open: async ctx => ctx,
 				isReady: async () => false,
 				captureFailure: async (_context, reason) => capturedFailures.push(reason),
 			}),
@@ -318,7 +317,7 @@ test('authentication closes a created session when opening the workflow fails', 
 				},
 				isReady: async () => true,
 			}),
-			error => error === openingErr,
+			err => err === openingErr,
 		);
 		assert.equal(closed, 1);
 	} finally {
@@ -329,7 +328,7 @@ test('authentication closes a created session when opening the workflow fails', 
 // @terra-test-id browser.authenticate-readiness-failure
 test('authentication propagates readiness errors, closes the session, and skips invalid-state capture', async () => {
 	const root = await mkdtemp(path.join(os.tmpdir(), 'browser-auth-readiness-failure-'));
-	const readinessError = new Error('The application readiness check failed.');
+	const readinessErr = new Error('The application readiness check failed.');
 	const capturedFailures = [];
 	let closed = 0;
 	try {
@@ -338,13 +337,13 @@ test('authentication propagates readiness errors, closes the session, and skips 
 				sessionName: 'test-workflow',
 				storageStatePath: path.join(root, 'storage-state.json'),
 				createSession: async () => ({ browser: {}, context: {}, close: async () => closed++ }),
-				open: async context => context,
+				open: async ctx => ctx,
 				isReady: async () => {
-					throw readinessError;
+					throw readinessErr;
 				},
 				captureFailure: async (_context, reason) => capturedFailures.push(reason),
 			}),
-			error => error === readinessError,
+			err => err === readinessErr,
 		);
 		assert.equal(closed, 1);
 		assert.deepEqual(capturedFailures, []);
@@ -360,41 +359,36 @@ test('default authentication loads saved state, saves private state, and closes 
 	const storageStatePath = path.join(root, 'private', 'state.json');
 	await mkdir(path.dirname(storageStatePath), { recursive: true });
 	await writeFile(storageStatePath, JSON.stringify({ cookies: [], origins: [] }));
-	let launchOptions;
-	let contextOptions;
-	let contextCloseCount = 0;
+	let launchOpts;
+	let ctxOpts;
+	let ctxCloseCount = 0;
 	let browserCloseCount = 0;
 	let storageStateWrites = 0;
-	const context = {
-		storageState: async ({ path: target }) => {
+	const ctx = {
+		storageState: async ({ path: tgt }) => {
 			storageStateWrites++;
-			await writeFile(target, JSON.stringify({ cookies: [], origins: [] }));
+			await writeFile(tgt, JSON.stringify({ cookies: [], origins: [] }));
 		},
-		close: async () => contextCloseCount++,
+		close: async () => ctxCloseCount++,
 	};
 	// hygiene-ignore single-use -- The mock returns one captured browser object whose close count is observed after authentication.
 	const browser = {
-		newContext: async options => {
-			contextOptions = options;
-			return context;
+		newContext: async opts => {
+			ctxOpts = opts;
+			return ctx;
 		},
 		close: async () => browserCloseCount++,
 	};
-	t.mock.method(chromium, 'launch', async options => {
-		launchOptions = options;
+	t.mock.method(chromium, 'launch', async opts => {
+		launchOpts = opts;
 		return browser;
 	});
 	try {
-		const session = await authenticateWorkflow({
-			sessionName: 'default-browser-test',
-			storageStatePath,
-			open: async openedContext => openedContext,
-			isReady: async openedContext => openedContext === context,
-		});
+		const session = await authenticateWorkflow({ sessionName: 'default-browser-test', storageStatePath, open: async openedCtx => openedCtx, isReady: async openedCtx => openedCtx === ctx });
 
-		assert.deepEqual(launchOptions, { headless: true });
-		assert.deepEqual(contextOptions, { acceptDownloads: true, storageState: storageStatePath });
-		assert.equal(session.context, context);
+		assert.deepEqual(launchOpts, { headless: true });
+		assert.deepEqual(ctxOpts, { acceptDownloads: true, storageState: storageStatePath });
+		assert.equal(session.context, ctx);
 		assert.equal(session.storageStatePath, storageStatePath);
 		assert.equal(storageStateWrites, 1);
 		if (process.platform !== 'win32') {
@@ -403,7 +397,7 @@ test('default authentication loads saved state, saves private state, and closes 
 		}
 		await session.close();
 		await session.close();
-		assert.equal(contextCloseCount, 1);
+		assert.equal(ctxCloseCount, 1);
 		assert.equal(browserCloseCount, 1);
 	} finally {
 		await rm(root, { recursive: true, force: true });
@@ -414,7 +408,7 @@ test('default authentication loads saved state, saves private state, and closes 
 test('authentication preserves a state-save error and closes the successful session', async () => {
 	const root = await mkdtemp(path.join(os.tmpdir(), 'browser-auth-save-failure-'));
 	const storageStatePath = path.join(root, 'private', 'storage-state.json');
-	const saveError = new Error('could not serialize authenticated state');
+	const saveErr = new Error('could not serialize authenticated state');
 	let closed = 0;
 	try {
 		await assert.rejects(
@@ -425,15 +419,15 @@ test('authentication preserves a state-save error and closes the successful sess
 					browser: {},
 					context: {
 						storageState: async () => {
-							throw saveError;
+							throw saveErr;
 						},
 					},
 					close: async () => closed++,
 				}),
-				open: async context => context,
+				open: async ctx => ctx,
 				isReady: async () => true,
 			}),
-			error => error === saveError,
+			err => err === saveErr,
 		);
 		assert.equal(closed, 1);
 		await assert.rejects(access(storageStatePath), { code: 'ENOENT' });
@@ -449,17 +443,14 @@ test('interactive authentication waits for readiness before saving and returning
 	let readyChecks = 0;
 	let closed = 0;
 	try {
+		// hygiene-ignore single-use -- Keep the awaited browser session handle until its state and cleanup assertions complete.
 		const session = await authenticateWorkflow({
 			sessionName: 'polling-test',
 			storageStatePath,
 			headed: true,
 			interactive: true,
 			timeoutMs: 500,
-			createSession: async () => ({
-				browser: {},
-				context: { storageState: async ({ path: target }) => writeFile(target, '{}') },
-				close: async () => closed++,
-			}),
+			createSession: async () => ({ browser: {}, context: { storageState: async ({ path: tgt }) => writeFile(tgt, '{}') }, close: async () => closed++ }),
 			open: async () => ({}),
 			isReady: async () => ++readyChecks > 1,
 		});
@@ -479,6 +470,7 @@ test('interactive authentication timeout closes the session without persisting u
 	const storageStatePath = path.join(root, 'state.json');
 	let closed = 0;
 	let saved = false;
+	// hygiene-ignore single-use -- Keep the mutable clock counter in the mock closure so timeout progression is deterministic.
 	let nowCalls = 0;
 	t.mock.method(Date, 'now', () => (nowCalls++ === 0 ? 0 : 1));
 	try {
@@ -489,11 +481,7 @@ test('interactive authentication timeout closes the session without persisting u
 				headed: true,
 				interactive: true,
 				timeoutMs: 1,
-				createSession: async () => ({
-					browser: {},
-					context: { storageState: async () => (saved = true) },
-					close: async () => closed++,
-				}),
+				createSession: async () => ({ browser: {}, context: { storageState: async () => (saved = true) }, close: async () => closed++ }),
 				open: async () => ({}),
 				isReady: async () => false,
 			}),

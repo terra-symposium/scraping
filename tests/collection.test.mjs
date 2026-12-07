@@ -59,36 +59,16 @@ test('partial captures keep a reason per inaccessible item and detect duplicate 
 
 // @terra-test-id collection.check.required-fields
 test('collection validation reports missing identity, invalid provenance, and a captured row without a file', async () => {
-	const invalid = {
-		sourceId: '',
-		title: '',
-		section: '',
-		safeUrl: 'file:///private/session.json',
-		type: 'file',
-		status: 'captured',
-		localPath: null,
-		reason: null,
-	};
+	// hygiene-ignore single-use -- Keep the invalid record fixture named so the validation result is tied to the malformed input.
+	const invalid = { sourceId: '', title: '', section: '', safeUrl: 'file:///private/session.json', type: 'file', status: 'captured', localPath: null, reason: null };
 
-	assert.deepEqual(await checkCollection([invalid]), [
-		'Missing item identity or label.',
-		'Invalid source URL: ',
-		'Captured item has no file: ',
-	]);
+	assert.deepEqual(await checkCollection([invalid]), ['Missing item identity or label.', 'Invalid source URL: ', 'Captured item has no file: ']);
 });
 
 // @terra-test-id collection.check.unknown-status
 test('collection validation rejects a status outside the import contract', async () => {
-	const item = {
-		sourceId: 'page-unknown',
-		title: 'Unexpected state',
-		section: 'Week 1',
-		safeUrl: 'https://example.edu/page',
-		type: 'page',
-		status: 'downloaded',
-		localPath: null,
-		reason: null,
-	};
+	// hygiene-ignore single-use -- Keep the source item fixture named so validation and expected metadata share one record.
+	const item = { sourceId: 'page-unknown', title: 'Unexpected state', section: 'Week 1', safeUrl: 'https://example.edu/page', type: 'page', status: 'downloaded', localPath: null, reason: null };
 
 	assert.deepEqual(await checkCollection([item]), ['Invalid item status: page-unknown']);
 });
@@ -96,11 +76,14 @@ test('collection validation rejects a status outside the import contract', async
 // @terra-test-id collection.check.status-reasons
 test('collection status rules accept linked and explicit duplicates but require reasons for unavailable items', async () => {
 	const base = { title: 'Page', section: 'Week 1', safeUrl: 'https://example.edu/page', type: 'page', localPath: null, reason: null };
+	// hygiene-ignore single-use -- Keep the linked item distinct so the domain status assertion remains readable.
 	const linked = { ...base, sourceId: 'linked', status: 'linked' };
+	// hygiene-ignore single-use -- Keep the duplicate item distinct so duplicate handling is asserted against its own record.
 	const duplicate = { ...base, sourceId: 'linked', status: 'duplicate' };
 	assert.deepEqual(await checkCollection([linked, duplicate]), []);
 
 	for (const status of ['inaccessible', 'restricted', 'excluded']) {
+		// hygiene-ignore single-use -- Keep the missing-reason fixture named so the required-field failure is explicit.
 		const missingReason = { ...base, sourceId: `${status}-item`, status };
 		assert.deepEqual(await checkCollection([missingReason]), [`Missing reason: ${status}-item`]);
 	}

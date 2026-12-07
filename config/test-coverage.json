@@ -1,15 +1,6 @@
 {
 	"version": 1,
-	"sources": [
-		"**/*.ts",
-		"**/*.tsx",
-		"**/*.mts",
-		"**/*.cts",
-		"**/*.js",
-		"**/*.jsx",
-		"**/*.mjs",
-		"**/*.cjs"
-	],
+	"sources": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"],
 	"items": [
 		{
 			"id": "cli.options.read-option",
@@ -581,6 +572,17 @@
 				},
 				{
 					"id": "transcripts.inventory-provenance-output",
+					"file": "tests/transcripts.test.mjs"
+				}
+			]
+		},
+		{
+			"id": "transcripts.entry-matches-meeting",
+			"source": "src/cli/transcripts.mjs",
+			"kind": "behavior",
+			"tests": [
+				{
+					"id": "transcripts.expected-statuses",
 					"file": "tests/transcripts.test.mjs"
 				}
 			]

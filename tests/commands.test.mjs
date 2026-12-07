@@ -7,14 +7,18 @@
 IMPORTS
 //////////////////////////////////////////////////*/
 
+// API
 import assert from 'node:assert/strict';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
-import { URL, fileURLToPath } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { parseCanvasExportOptions, parseSyllabusFetchOptions } from '../dist/cli/options.js';
 import { runSyllabusCli } from '../dist/cli/syllabus.js';
 import { runCanvasExportCli } from '../dist/cli/export.js';
+
+// DATA
+import { URL } from 'node:url';
 
 const exportCmd = fileURLToPath(new URL('../dist/cli/export.js', import.meta.url));
 const syllabusCmd = fileURLToPath(new URL('../dist/cli/syllabus.js', import.meta.url));
@@ -53,19 +57,21 @@ test('canvas-export rejects a missing Canvas URL before starting a browser', () 
 // @terra-test-id cli.export.run.success
 test('canvas-export forwards parsed options and prints the result as JSON', async () => {
 	const output = [];
-	const errors = [];
+	const errs = [];
 	let received;
-	const status = await runCanvasExportCli(['--canvas-url=https://canvas.example/courses/9', '--groups=Week 1,Week 2', '--output=/tmp/export'], {
-		scrape: async options => {
-			received = options;
-			return { output: '/tmp/export', manifest: { courses: 2 } };
-		},
-		log: (...values) => output.push(values.join(' ')),
-		error: (...values) => errors.push(values.join(' ')),
-	});
+	assert.equal(
+		await runCanvasExportCli(['--canvas-url=https://canvas.example/courses/9', '--groups=Week 1,Week 2', '--output=/tmp/export'], {
+			scrape: async opts => {
+				received = opts;
+				return { output: '/tmp/export', manifest: { courses: 2 } };
+			},
+			log: (...vals) => output.push(vals.join(' ')),
+			error: (...vals) => errs.push(vals.join(' ')),
+		}),
+		0,
+	);
 
-	assert.equal(status, 0);
-	assert.deepEqual(errors, []);
+	assert.deepEqual(errs, []);
 	assert.deepEqual(received, {
 		canvasUrl: 'https://canvas.example/courses/9',
 		groupMatches: ['Week 1', 'Week 2'],
@@ -80,34 +86,38 @@ test('canvas-export forwards parsed options and prints the result as JSON', asyn
 // @terra-test-id cli.export.run.failure
 test('canvas-export reports scrape failures with a failing status', async () => {
 	const output = [];
-	const errors = [];
-	const status = await runCanvasExportCli(['--canvas-url=https://canvas.example'], {
-		scrape: async () => {
-			throw new Error('Canvas export failed');
-		},
-		log: (...values) => output.push(values.join(' ')),
-		error: (...values) => errors.push(values.join(' ')),
-	});
+	const errs = [];
+	assert.equal(
+		await runCanvasExportCli(['--canvas-url=https://canvas.example'], {
+			scrape: async () => {
+				throw new Error('Canvas export failed');
+			},
+			log: (...vals) => output.push(vals.join(' ')),
+			error: (...vals) => errs.push(vals.join(' ')),
+		}),
+		1,
+	);
 
-	assert.equal(status, 1);
 	assert.deepEqual(output, []);
-	assert.deepEqual(errors, ['Canvas export failed']);
+	assert.deepEqual(errs, ['Canvas export failed']);
 });
 
 // @terra-test-id cli.export.help-short-circuits
 test('canvas-export help returns success without invoking the scraper', async () => {
 	const output = [];
-	const errors = [];
-	const status = await runCanvasExportCli(['--help'], {
-		scrape: async () => {
-			assert.fail('help must not start a scrape');
-		},
-		log: (...values) => output.push(values.join(' ')),
-		error: (...values) => errors.push(values.join(' ')),
-	});
+	const errs = [];
+	assert.equal(
+		await runCanvasExportCli(['--help'], {
+			scrape: async () => {
+				assert.fail('help must not start a scrape');
+			},
+			log: (...vals) => output.push(vals.join(' ')),
+			error: (...vals) => errs.push(vals.join(' ')),
+		}),
+		0,
+	);
 
-	assert.equal(status, 0);
-	assert.deepEqual(errors, []);
+	assert.deepEqual(errs, []);
 	assert.equal(output.length, 1);
 	assert.match(output[0], /Usage: canvas-export/u);
 	assert.match(output[0], /--all-courses/u);
@@ -116,18 +126,20 @@ test('canvas-export help returns success without invoking the scraper', async ()
 // @terra-test-id cli.export.non-error-failure
 test('canvas-export reports non-Error scrape rejections as text', async () => {
 	const output = [];
-	const errors = [];
-	const status = await runCanvasExportCli(['--canvas-url=https://canvas.example'], {
-		scrape: async () => {
-			throw 'network unavailable';
-		},
-		log: (...values) => output.push(values.join(' ')),
-		error: (...values) => errors.push(values.join(' ')),
-	});
+	const errs = [];
+	assert.equal(
+		await runCanvasExportCli(['--canvas-url=https://canvas.example'], {
+			scrape: async () => {
+				throw 'network unavailable';
+			},
+			log: (...vals) => output.push(vals.join(' ')),
+			error: (...vals) => errs.push(vals.join(' ')),
+		}),
+		1,
+	);
 
-	assert.equal(status, 1);
 	assert.deepEqual(output, []);
-	assert.deepEqual(errors, ['network unavailable']);
+	assert.deepEqual(errs, ['network unavailable']);
 });
 
 test('syllabus-fetch help lists the supported jurisdictions and options', () => {
@@ -152,54 +164,60 @@ test('syllabus-fetch rejects missing and unsupported jurisdictions before openin
 // @terra-test-id commands.syllabus.interactive-notice
 test('syllabus-fetch prints the interactive sign-in notice before its result', async () => {
 	const output = [];
-	const errors = [];
-	const result = await runSyllabusCli(['--state=NSW', '--interactive'], {
-		log: (...values) => output.push(values.join(' ')),
-		error: (...values) => errors.push(values.join(' ')),
-		fetchSyllabus: async options => {
-			assert.equal(options.state, 'NSW');
-			assert.equal(options.interactive, true);
-			options.onInteractiveStart();
-			return { fileName: 'sample.docx' };
-		},
-	});
+	const errs = [];
+	assert.equal(
+		await runSyllabusCli(['--state=NSW', '--interactive'], {
+			log: (...vals) => output.push(vals.join(' ')),
+			error: (...vals) => errs.push(vals.join(' ')),
+			fetchSyllabus: async opts => {
+				assert.equal(opts.state, 'NSW');
+				assert.equal(opts.interactive, true);
+				opts.onInteractiveStart();
+				return { fileName: 'sample.docx' };
+			},
+		}),
+		0,
+	);
 
-	assert.equal(result, 0);
-	assert.deepEqual(errors, []);
+	assert.deepEqual(errs, []);
 	assert.deepEqual(output, ['Complete sign-in in the visible browser window.', '{\n  "fileName": "sample.docx"\n}']);
 });
 
 // @terra-test-id commands.syllabus.fetch-failure
 test('syllabus-fetch reports workflow failures and returns a failing status', async () => {
 	const output = [];
-	const errors = [];
-	const status = await runSyllabusCli(['--state=NSW'], {
-		fetchSyllabus: async () => {
-			throw new Error('Curriculum download failed');
-		},
-		log: (...values) => output.push(values.join(' ')),
-		error: (...values) => errors.push(values.join(' ')),
-	});
+	const errs = [];
+	assert.equal(
+		await runSyllabusCli(['--state=NSW'], {
+			fetchSyllabus: async () => {
+				throw new Error('Curriculum download failed');
+			},
+			log: (...vals) => output.push(vals.join(' ')),
+			error: (...vals) => errs.push(vals.join(' ')),
+		}),
+		1,
+	);
 
-	assert.equal(status, 1);
 	assert.deepEqual(output, []);
-	assert.deepEqual(errors, ['Curriculum download failed']);
+	assert.deepEqual(errs, ['Curriculum download failed']);
 });
 
 // @terra-test-id commands.syllabus.help-short-circuits
 test('syllabus-fetch help returns success without invoking the workflow', async () => {
 	const output = [];
-	const errors = [];
-	const status = await runSyllabusCli(['--help'], {
-		fetchSyllabus: async () => {
-			assert.fail('help must not start a workflow');
-		},
-		log: (...values) => output.push(values.join(' ')),
-		error: (...values) => errors.push(values.join(' ')),
-	});
+	const errs = [];
+	assert.equal(
+		await runSyllabusCli(['--help'], {
+			fetchSyllabus: async () => {
+				assert.fail('help must not start a workflow');
+			},
+			log: (...vals) => output.push(vals.join(' ')),
+			error: (...vals) => errs.push(vals.join(' ')),
+		}),
+		0,
+	);
 
-	assert.equal(status, 0);
-	assert.deepEqual(errors, []);
+	assert.deepEqual(errs, []);
 	assert.equal(output.length, 1);
 	assert.match(output[0], /Usage: syllabus-fetch/u);
 	assert.match(output[0], /--interactive/u);
@@ -208,18 +226,20 @@ test('syllabus-fetch help returns success without invoking the workflow', async 
 // @terra-test-id commands.syllabus.non-error-failure
 test('syllabus-fetch reports non-Error workflow rejections as text', async () => {
 	const output = [];
-	const errors = [];
-	const status = await runSyllabusCli(['--state=NSW'], {
-		fetchSyllabus: async () => {
-			throw 'curriculum unavailable';
-		},
-		log: (...values) => output.push(values.join(' ')),
-		error: (...values) => errors.push(values.join(' ')),
-	});
+	const errs = [];
+	assert.equal(
+		await runSyllabusCli(['--state=NSW'], {
+			fetchSyllabus: async () => {
+				throw 'curriculum unavailable';
+			},
+			log: (...vals) => output.push(vals.join(' ')),
+			error: (...vals) => errs.push(vals.join(' ')),
+		}),
+		1,
+	);
 
-	assert.equal(status, 1);
 	assert.deepEqual(output, []);
-	assert.deepEqual(errors, ['curriculum unavailable']);
+	assert.deepEqual(errs, ['curriculum unavailable']);
 });
 
 // @terra-test-id cli.options.canvas-values
@@ -243,14 +263,7 @@ test('CLI option parsing accepts both value forms, Canvas group aliases, and boo
 
 // @terra-test-id cli.options.defaults-and-separated-timeout
 test('CLI parsers expose stable defaults and accept a separated timeout value', () => {
-	assert.deepEqual(parseCanvasExportOptions([]), {
-		canvasUrl: undefined,
-		output: undefined,
-		storageStatePath: undefined,
-		groupMatches: [],
-		headed: false,
-		includeAllCourses: false,
-	});
+	assert.deepEqual(parseCanvasExportOptions([]), { canvasUrl: undefined, output: undefined, storageStatePath: undefined, groupMatches: [], headed: false, includeAllCourses: false });
 	assert.deepEqual(parseSyllabusFetchOptions([]), {
 		state: undefined,
 		outputDirectory: undefined,
@@ -304,8 +317,8 @@ test('syllabus-fetch parsing normalizes jurisdictions and ignores invalid timeou
 
 // @terra-test-id cli.options.syllabus-timeout-boundaries
 test('syllabus-fetch accepts only positive safe-integer timeout values', () => {
-	for (const value of ['', '0', '-1', '1.5', 'fast', '9007199254740992']) {
-		assert.equal('timeoutMs' in parseSyllabusFetchOptions([`--timeout=${value}`]), false, `timeout ${JSON.stringify(value)} should be omitted`);
+	for (const val of ['', '0', '-1', '1.5', 'fast', '9007199254740992']) {
+		assert.equal('timeoutMs' in parseSyllabusFetchOptions([`--timeout=${val}`]), false, `timeout ${JSON.stringify(val)} should be omitted`);
 	}
 	assert.equal(parseSyllabusFetchOptions(['--timeout=1']).timeoutMs, 1);
 	assert.equal(parseSyllabusFetchOptions(['--timeout=9007199254740991']).timeoutMs, Number.MAX_SAFE_INTEGER);

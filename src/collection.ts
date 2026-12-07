@@ -1,10 +1,13 @@
 /**
  * src/collection.ts
+ * Validates collected items and normalizes their source metadata.
  */
+
 /*//////////////////////////////////////////////////
 IMPORTS
 //////////////////////////////////////////////////*/
 
+// API
 import { access } from 'node:fs/promises';
 
 const collectionStatuses = new Set(['captured', 'linked', 'duplicate', 'inaccessible', 'restricted', 'excluded']);
@@ -24,16 +27,16 @@ export type CollectedItem = {
 	parentSourceId?: string;
 };
 
+// @terra-test-source collection.safe-source-url
 /**
  * Strip URL secrets and reject non-web schemes before provenance is stored.
  *
- * @param value - Source URL to sanitize.
+ * @param val - Source URL to sanitize.
  *
  * @return URL without credentials, query parameters, or fragment.
  */
-// @terra-test-source collection.safe-source-url
-export function safeSourceUrl(value: string): string {
-	const url = new URL(value);
+export function safeSourceUrl(val: string): string {
+	const url = new URL(val);
 	if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Source URL must use HTTP or HTTPS.');
 	url.username = '';
 	url.password = '';
@@ -42,6 +45,7 @@ export function safeSourceUrl(value: string): string {
 	return url.href;
 }
 
+// @terra-test-source collection.check
 /**
  * Validate a partial or complete capture before a consumer imports it.
  *
@@ -49,7 +53,6 @@ export function safeSourceUrl(value: string): string {
  *
  * @return Validation errors; an empty array means the inventory is valid.
  */
-// @terra-test-source collection.check
 export async function checkCollection(items: CollectedItem[]): Promise<string[]> {
 	const errs: string[] = [];
 	const ids = new Set<string>();
