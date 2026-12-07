@@ -1,5 +1,6 @@
 /**
  * src/index.ts
+ * Exports the supported public API for scraping workflows.
  */
 export * from './canvas.js';
 export * from './workflows/browser.js';

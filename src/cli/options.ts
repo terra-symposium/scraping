@@ -1,7 +1,9 @@
 /**
  * src/cli/options.ts
+ * Parses command line values for the Canvas and syllabus tools.
  */
 
+// @terra-test-source cli.options.read-option
 /**
  * Reads a named option in either `--name=value` or `--name value` form.
  *
@@ -10,15 +12,16 @@
  *
  * @return The supplied value, or `undefined` when the option is absent or has no value.
  */
-// @terra-test-source cli.options.read-option
-function readOption(args: string[], name: string): string | undefined {
+function readOpt(args: string[], name: string): string | undefined {
 	const prefix = `--${name}=`;
 	for (const arg of args) if (arg.startsWith(prefix)) return arg.slice(prefix.length) || undefined;
 	const index = args.indexOf(`--${name}`);
-	const value = index >= 0 ? args[index + 1] : undefined;
-	return value && !value.startsWith('--') ? value : undefined;
+	const val = index >= 0 ? args[index + 1] : undefined;
+	return val && !val.startsWith('--') ? val : undefined;
 }
 
+// @terra-test-source cli.options.canvas-export
+// hygiene-ignore single-use -- Keep the Canvas option parser as the shared, directly tested CLI boundary.
 /**
  * Parses the values and switches used by `canvas-export`.
  *
@@ -26,14 +29,12 @@ function readOption(args: string[], name: string): string | undefined {
  *
  * @return Normalized Canvas export options before browser startup.
  */
-// hygiene-ignore single-use -- The parser is a stable pure boundary consumed by command tests and the CLI entry point.
-// @terra-test-source cli.options.canvas-export
 export function parseCanvasExportOptions(args: string[]) {
 	return {
-		canvasUrl: readOption(args, 'canvas-url'),
-		output: readOption(args, 'output'),
-		storageStatePath: readOption(args, 'storage-state'),
-		groupMatches: (readOption(args, 'groups') || readOption(args, 'group') || '')
+		canvasUrl: readOpt(args, 'canvas-url'),
+		output: readOpt(args, 'output'),
+		storageStatePath: readOpt(args, 'storage-state'),
+		groupMatches: (readOpt(args, 'groups') || readOpt(args, 'group') || '')
 			.split(',')
 			.map(
 				// @terra-test-source cli.options.canvas-group-trim
@@ -45,6 +46,8 @@ export function parseCanvasExportOptions(args: string[]) {
 	};
 }
 
+// @terra-test-source cli.options.syllabus-fetch
+// hygiene-ignore single-use -- Keep the syllabus option parser as the shared, directly tested CLI boundary.
 /**
  * Parses the values and switches used by `syllabus-fetch`.
  *
@@ -52,20 +55,18 @@ export function parseCanvasExportOptions(args: string[]) {
  *
  * @return Normalized syllabus options before browser startup.
  */
-// hygiene-ignore single-use -- The parser is a stable pure boundary consumed by command tests and the CLI entry point.
-// @terra-test-source cli.options.syllabus-fetch
 export function parseSyllabusFetchOptions(args: string[]) {
-	const timeout = Number(readOption(args, 'timeout'));
+	const timeout = Number(readOpt(args, 'timeout'));
 	const timeoutMs = Number.isSafeInteger(timeout) && timeout > 0 ? timeout : undefined;
 	const headed = args.includes('--headed');
 	return {
-		state: readOption(args, 'state')?.toUpperCase(),
-		outputDirectory: readOption(args, 'output'),
-		fileName: readOption(args, 'file-name'),
-		syllabusName: readOption(args, 'syllabus-name'),
+		state: readOpt(args, 'state')?.toUpperCase(),
+		outputDirectory: readOpt(args, 'output'),
+		fileName: readOpt(args, 'file-name'),
+		syllabusName: readOpt(args, 'syllabus-name'),
 		headed,
 		interactive: args.includes('--interactive') || headed,
-		storageStatePath: readOption(args, 'storage-state'),
+		storageStatePath: readOpt(args, 'storage-state'),
 		...(timeoutMs === undefined ? {} : { timeoutMs }),
 	};
 }
