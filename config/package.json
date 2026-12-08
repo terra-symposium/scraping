@@ -2,7 +2,7 @@
 	"name": "@terra-symposium/scraping-docs",
 	"private": true,
 	"version": "0.1.0",
-	"description": "Docs and quality tooling for Terra Symposium Scraping",
+	"description": "Docs and hygiene tooling for Terra Symposium Scraping",
 	"packageManager": "pnpm@10.30.3",
 	"engines": {
 		"node": ">=24.12.0"
@@ -22,8 +22,8 @@
 		"docs": "docs dev --host 127.0.0.1 --port 2060",
 		"build": "docs build --out ../dist/docs",
 		"preview": "docs preview --host 127.0.0.1 --port 2060",
-		"quality": "node \"$(git rev-parse --show-toplevel)/scripts/quality-runner.mjs\" quality",
-		"quality:all": "node \"$(git rev-parse --show-toplevel)/scripts/quality-runner.mjs\" quality --all"
+		"hygiene": "node \"$(git rev-parse --show-toplevel)/scripts/hygiene-runner.mjs\" hygiene",
+		"hygiene:all": "node \"$(git rev-parse --show-toplevel)/scripts/hygiene-runner.mjs\" hygiene --all"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

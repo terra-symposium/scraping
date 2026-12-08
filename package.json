@@ -64,9 +64,9 @@
 		"canvas:export": "node dist/cli/export.js",
 		"canvas:transcripts": "node src/cli/transcripts.mjs",
 		"syllabus:fetch": "node dist/cli/syllabus.js",
-		"quality": "node \"$(git rev-parse --show-toplevel)/scripts/quality-runner.mjs\" quality",
-		"quality:all": "node \"$(git rev-parse --show-toplevel)/scripts/quality-runner.mjs\" quality --all",
-		"verify": "pnpm run quality:all && pnpm run test",
+		"hygiene": "node \"$(git rev-parse --show-toplevel)/scripts/hygiene-runner.mjs\" hygiene",
+		"hygiene:all": "node \"$(git rev-parse --show-toplevel)/scripts/hygiene-runner.mjs\" hygiene --all",
+		"verify": "pnpm run hygiene:all && pnpm run test",
 		"skills:prepare": "terra-skills prepare",
 		"skills:check": "terra-skills check"
 	},

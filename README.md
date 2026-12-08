@@ -42,16 +42,16 @@ Browser state lives outside the repository by default and contains credentials. 
 
 | Command                | Checks                        |
 | ---------------------- | ----------------------------- |
-| `pnpm run quality`     | Changed and untracked files   |
-| `pnpm run quality:all` | Full configured Quality scope |
+| `pnpm run hygiene`     | Changed and untracked files   |
+| `pnpm run hygiene:all` | Full configured Hygiene scope |
 | `pnpm run test`        | Project test suite            |
 | `pnpm run build`       | Build output                  |
 
-Quality can apply safe fixes; review the diff before committing. No separate browser or Playwright test command is defined here.
+Hygiene can apply safe fixes; review the diff before committing. No separate browser or Playwright test command is defined here.
 
 ## Contributing
 
-`src/workflows/` owns shared browser and concurrency behavior; service-specific selectors belong in their adapters. The [quality and release guide](config/docs/01-scraping/04-maintenance/01-quality-and-release.mdx) describes the checks and Git-tag release process.
+`src/workflows/` owns shared browser and concurrency behavior; service-specific selectors belong in their adapters. The [hygiene and release guide](config/docs/01-scraping/04-maintenance/01-hygiene-and-release.mdx) describes the checks and Git-tag release process.
 
 Open a pull request against `development` and review the results of [`check.yml`](.github/workflows/check.yml) before merging. Keep unrelated changes out of the pull request.
 
