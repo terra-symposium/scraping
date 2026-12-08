@@ -1,13 +1,13 @@
 ---
-title: Quality and releases
-description: Install tooling, run the full quality wrapper, serve the Docs site, and release.
+title: Hygiene and releases
+description: Install tooling, run the full hygiene wrapper, serve the Docs site, and release.
 ---
 
-The package and its Docs and quality tooling use separate dependency directories. Use the repository root for package commands and prefix Docs commands with `pnpm --dir config`.
+The package and its Docs and hygiene tooling use separate dependency directories. Use the repository root for package commands and prefix Docs commands with `pnpm --dir config`.
 
 ## Repository tasks
 
-|||[Build and run quality]
+|||[Build and run hygiene]
 
 From the repository root, install package dependencies and build the TypeScript package:
 
@@ -16,16 +16,16 @@ pnpm install
 pnpm run build
 ```
 
-Install the Docs and quality-tool dependencies from the committed lockfile:
+Install the Docs and hygiene-tool dependencies from the committed lockfile:
 
 ```sh
 pnpm --dir config install --frozen-lockfile
 ```
 
-Run the complete quality wrapper from the repository root:
+Run the complete hygiene wrapper from the repository root:
 
 ```sh
-pnpm run quality
+pnpm run hygiene
 ```
 
 Quality runs the configured static checks. Run `pnpm run test` for the package build and test suite, and `pnpm --dir config run build` for the Docs site. `pnpm run verify` runs full-scope Quality and the package tests.
@@ -61,7 +61,7 @@ For live source editing, run `pnpm --dir config run docs`. With the currently in
 |||[Release a package tag]
 
 1. Update the package version in the root `package.json`.
-2. Run `pnpm run quality:all`, `pnpm run test`, and `pnpm --dir config run build`; review the diff.
+2. Run `pnpm run hygiene:all`, `pnpm run test`, and `pnpm --dir config run build`; review the diff.
 3. Commit the release change and create the matching `vX.Y.Z` Git tag.
 4. Push the branch and tag to `Terra-Symposium/scraping`.
 5. Update consuming Git dependency pins and lockfiles after checking which repositories need the release.

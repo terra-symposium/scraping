@@ -1,6 +1,6 @@
 /**
- * scripts/test-support/quality-runner.mjs
- * Pure helpers used while preparing the repository Quality invocation.
+ * scripts/test-support/hygiene-runner.mjs
+ * Pure helpers used while preparing the repository Hygiene invocation.
  */
 
 /*//////////////////////////////////////////////////
@@ -15,7 +15,7 @@ import path from 'node:path';
 ARGUMENTS
 //////////////////////////////////////////////////*/
 
-// @terra-test-source quality.runner.arguments
+// @terra-test-source hygiene.runner.arguments
 /**
  * Removes the separator inserted by a package manager before forwarded CLI flags.
  *
@@ -23,13 +23,13 @@ ARGUMENTS
  *
  * @return {string[]} Arguments without standalone separators.
  */
-export const qualityRunnerArguments = argv =>
+export const hygieneRunnerArguments = argv =>
 	argv.filter(
-		// @terra-test-source quality.runner.argument-separator
+		// @terra-test-source hygiene.runner.argument-separator
 		arg => arg !== '--',
 	);
 
-// @terra-test-source quality.runner.command-classification
+// @terra-test-source hygiene.runner.command-classification
 /**
  * Identifies configured commands that build or run tests.
  *
@@ -41,13 +41,13 @@ export const isBuildOrTestCommand = entry => {
 	return (
 		/(^|[^a-z])(build|test)([^a-z]|$)/.test(String(entry.name ?? '').toLowerCase()) ||
 		(entry.args ?? []).map(String).some(
-			// @terra-test-source quality.runner.command-argument-match
+			// @terra-test-source hygiene.runner.command-argument-match
 			arg => /^(?:test(?::.*)?|build(?::.*)?|docs:build)$/.test(arg),
 		)
 	);
 };
 
-// @terra-test-source quality.runner.filter-commands
+// @terra-test-source hygiene.runner.filter-commands
 /**
  * Removes build and test commands from a documentation-only command list.
  *
@@ -57,7 +57,7 @@ export const isBuildOrTestCommand = entry => {
  */
 export const withoutBuildAndTestCommands = entries =>
 	entries.filter(
-		// @terra-test-source quality.runner.filter-command-entry
+		// @terra-test-source hygiene.runner.filter-command-entry
 		entry => !isBuildOrTestCommand(entry),
 	);
 
@@ -65,12 +65,12 @@ export const withoutBuildAndTestCommands = entries =>
 SOURCE LINKS
 //////////////////////////////////////////////////*/
 
-// @terra-test-source quality.runner.generated-links
+// @terra-test-source hygiene.runner.generated-links
 /**
- * Finds generated source links so Quality can omit them from its scan safely.
+ * Finds generated source links so Hygiene can omit them from its scan safely.
  *
  * @param {string} root Repository root.
- * @param {string[]} exts Source extensions recognized by Quality.
+ * @param {string[]} exts Source extensions recognized by Hygiene.
  *
  * @return {string[]} Repository-relative generated directory links.
  */
@@ -93,7 +93,7 @@ export const findGeneratedSourceLinks = (root, exts) => {
 					tgt?.isDirectory() &&
 					!insidePrunedTree &&
 					exts.some(
-						// @terra-test-source quality.runner.generated-link-extension
+						// @terra-test-source hygiene.runner.generated-link-extension
 						ext => entry.name.endsWith(ext),
 					)
 				)

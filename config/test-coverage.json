@@ -1650,97 +1650,97 @@
 			]
 		},
 		{
-			"id": "quality.runner.arguments",
-			"source": "scripts/test-support/quality-runner.mjs",
+			"id": "hygiene.runner.arguments",
+			"source": "scripts/test-support/hygiene-runner.mjs",
 			"kind": "behavior",
 			"tests": [
 				{
-					"id": "quality.runner.arguments",
+					"id": "hygiene.runner.arguments",
 					"file": "tests/tooling.test.mjs"
 				}
 			]
 		},
 		{
-			"id": "quality.runner.argument-separator",
-			"source": "scripts/test-support/quality-runner.mjs",
+			"id": "hygiene.runner.argument-separator",
+			"source": "scripts/test-support/hygiene-runner.mjs",
 			"kind": "excluded",
 			"category": "callback",
 			"reason": "Argument filtering removes pnpm separators and preserves remaining runner flags.",
 			"tests": [
 				{
-					"id": "quality.runner.argument-separator",
+					"id": "hygiene.runner.argument-separator",
 					"file": "tests/tooling.test.mjs"
 				}
 			]
 		},
 		{
-			"id": "quality.runner.command-classification",
-			"source": "scripts/test-support/quality-runner.mjs",
+			"id": "hygiene.runner.command-classification",
+			"source": "scripts/test-support/hygiene-runner.mjs",
 			"kind": "behavior",
 			"tests": [
 				{
-					"id": "quality.runner.command-classification",
+					"id": "hygiene.runner.command-classification",
 					"file": "tests/tooling.test.mjs"
 				}
 			]
 		},
 		{
-			"id": "quality.runner.command-argument-match",
-			"source": "scripts/test-support/quality-runner.mjs",
+			"id": "hygiene.runner.command-argument-match",
+			"source": "scripts/test-support/hygiene-runner.mjs",
 			"kind": "excluded",
 			"category": "callback",
 			"reason": "Argument matcher identifies test, build, and docs build commands independently from command names.",
 			"tests": [
 				{
-					"id": "quality.runner.command-argument-match",
+					"id": "hygiene.runner.command-argument-match",
 					"file": "tests/tooling.test.mjs"
 				}
 			]
 		},
 		{
-			"id": "quality.runner.filter-commands",
-			"source": "scripts/test-support/quality-runner.mjs",
+			"id": "hygiene.runner.filter-commands",
+			"source": "scripts/test-support/hygiene-runner.mjs",
 			"kind": "behavior",
 			"tests": [
 				{
-					"id": "quality.runner.filter-commands",
+					"id": "hygiene.runner.filter-commands",
 					"file": "tests/tooling.test.mjs"
 				}
 			]
 		},
 		{
-			"id": "quality.runner.filter-command-entry",
-			"source": "scripts/test-support/quality-runner.mjs",
+			"id": "hygiene.runner.filter-command-entry",
+			"source": "scripts/test-support/hygiene-runner.mjs",
 			"kind": "excluded",
 			"category": "callback",
-			"reason": "Command filter retains non-build and non-test quality work while removing recursive build/test commands.",
+			"reason": "Command filter retains non-build and non-test hygiene work while removing recursive build/test commands.",
 			"tests": [
 				{
-					"id": "quality.runner.filter-command-entry",
+					"id": "hygiene.runner.filter-command-entry",
 					"file": "tests/tooling.test.mjs"
 				}
 			]
 		},
 		{
-			"id": "quality.runner.generated-links",
-			"source": "scripts/test-support/quality-runner.mjs",
+			"id": "hygiene.runner.generated-links",
+			"source": "scripts/test-support/hygiene-runner.mjs",
 			"kind": "behavior",
 			"tests": [
 				{
-					"id": "quality.runner.generated-links",
+					"id": "hygiene.runner.generated-links",
 					"file": "tests/tooling.test.mjs"
 				}
 			]
 		},
 		{
-			"id": "quality.runner.generated-link-extension",
-			"source": "scripts/test-support/quality-runner.mjs",
+			"id": "hygiene.runner.generated-link-extension",
+			"source": "scripts/test-support/hygiene-runner.mjs",
 			"kind": "excluded",
 			"category": "callback",
 			"reason": "Extension predicate recognizes generated source directory symlinks and excludes unrelated links.",
 			"tests": [
 				{
-					"id": "quality.runner.generated-link-extension",
+					"id": "hygiene.runner.generated-link-extension",
 					"file": "tests/tooling.test.mjs"
 				}
 			]
