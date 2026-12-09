@@ -19,9 +19,9 @@
 		"out": "../dist/docs"
 	},
 	"scripts": {
-		"docs": "docs dev --host 127.0.0.1 --port 2060",
+		"docs": "pnpm update --latest --recursive '@terra-symposium/*' && docs dev --host 127.0.0.1 --port 2060",
 		"build": "docs build --out ../dist/docs",
-		"preview": "docs preview --host 127.0.0.1 --port 2060",
+		"preview": "pnpm update --latest --recursive '@terra-symposium/*' && pnpm run build && docs preview --host 127.0.0.1 --port 2060",
 		"hygiene": "node \"$(git rev-parse --show-toplevel)/scripts/hygiene-runner.mjs\" hygiene",
 		"hygiene:all": "node \"$(git rev-parse --show-toplevel)/scripts/hygiene-runner.mjs\" hygiene --all"
 	},
