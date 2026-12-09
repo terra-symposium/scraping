@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  quality:
+  hygiene:
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -30,7 +30,13 @@ jobs:
             config/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm --dir config install --frozen-lockfile
-      - name: Run full-scope Quality
-        run: pnpm run quality:check
+      - name: Run full-scope Hygiene
+        run: pnpm run hygiene:all
+      - name: Require committed Hygiene fixes
+        run: git diff --exit-code
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Build
+        run: pnpm run build
+      - name: Test
+        run: pnpm run test

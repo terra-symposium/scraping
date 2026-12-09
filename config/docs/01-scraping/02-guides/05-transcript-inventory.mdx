@@ -1,6 +1,6 @@
 ---
 title: Transcript inventory
-description: Inventory local transcript and caption files with week coverage, duplicate detection, and provenance metadata.
+description: Inventory local transcript and caption files with week coverage, duplicate.
 ---
 
 The `canvas-transcripts` command organizes local transcript and caption files into weekly text files and a JSON coverage report. It never opens a browser, fetches remote content, modifies Canvas, or changes the input files.
@@ -8,26 +8,26 @@ The `canvas-transcripts` command organizes local transcript and caption files in
 ## Inventory flow
 
 <Nodes
-	direction="TB"
+	direction='TB'
 	height={500}
 	nodes={`[
-    {"id":"input","type":"origin","data":{"title":"Local transcript source tree"}},
-    {"id":"filter","type":"process","data":{"title":"Select supported transcript files"}},
-    {"id":"mapping","type":"decision","data":{"title":"Does mapping assign a week?"}},
-    {"id":"manual","type":"process","data":{"title":"Use manual week and metadata"}},
-    {"id":"infer","type":"process","data":{"title":"Infer week from path or filename"}},
-    {"id":"coverage","type":"process","data":{"title":"Check expected meetings if supplied"}},
-    {"id":"output","type":"terminal","data":{"title":"Write weekly text and manifest"}}
-  ]`}
+		{"id":"input","type":"origin","data":{"title":"Local transcript source tree"}},
+		{"id":"filter","type":"process","data":{"title":"Select supported transcript files"}},
+		{"id":"mapping","type":"decision","data":{"title":"Does mapping assign a week?"}},
+		{"id":"manual","type":"process","data":{"title":"Use manual week and metadata"}},
+		{"id":"infer","type":"process","data":{"title":"Infer week from path or filename"}},
+		{"id":"coverage","type":"process","data":{"title":"Check expected meetings if supplied"}},
+		{"id":"output","type":"terminal","data":{"title":"Write weekly text and manifest"}},
+	]`}
 	edges={`[
-    {"id":"input-filter","source":"input","target":"filter"},
-    {"id":"filter-mapping","source":"filter","target":"mapping"},
-    {"id":"mapping-manual","source":"mapping","target":"manual","data":{"label":"Yes"}},
-    {"id":"mapping-infer","source":"mapping","target":"infer","data":{"label":"No"}},
-    {"id":"manual-coverage","source":"manual","target":"coverage"},
-    {"id":"infer-coverage","source":"infer","target":"coverage"},
-    {"id":"coverage-output","source":"coverage","target":"output"}
-  ]`}
+		{"id":"input-filter","source":"input","target":"filter"},
+		{"id":"filter-mapping","source":"filter","target":"mapping"},
+		{"id":"mapping-manual","source":"mapping","target":"manual","data":{"label":"Yes"}},
+		{"id":"mapping-infer","source":"mapping","target":"infer","data":{"label":"No"}},
+		{"id":"manual-coverage","source":"manual","target":"coverage"},
+		{"id":"infer-coverage","source":"infer","target":"coverage"},
+		{"id":"coverage-output","source":"coverage","target":"output"},
+	]`}
 />
 
 ## Run the inventory
@@ -62,6 +62,7 @@ The manifest records the inference method (manual-mapping, path-pattern, or unre
 ## Add optional metadata
 
 ===[Source mapping file]
+
 The mapping file can contain a top-level `sources` object or the path-keyed object directly. Prefer paths relative to the input directory so files with duplicate basenames remain distinguishable:
 
 ```json
@@ -88,31 +89,23 @@ A mapping key can also be a filename. A unique basename match is accepted; if mu
 
 The report copies only week, meetingTitle, meetingDate, platform, captureMethod, transcriptOrigin, language, visibleVerification, captionStatus, expectedIds, and recordingUrl. Recording URLs are stored without credentials, query parameters, or fragments. Unknown mapping fields are omitted. Mapping filenames and SHA-256 hashes are recorded; the full mapping path is not.
 
-# Provenance is recorded only when platform and either captureMethod or transcriptOrigin are present. Otherwise it is incomplete-or-unknown. This describes supplied metadata completeness; it does not prove accuracy.
+Provenance is recorded only when platform and either captureMethod or transcriptOrigin are present. Otherwise it is incomplete-or-unknown. This describes supplied metadata completeness; it does not prove accuracy.
+
+===
 
 ## Check expected-meeting coverage
 
 ===[Expected-meetings file]
+
 Use this optional file to report whether each known meeting has a matching transcript source:
 
 ```json
-{
-	"meetings": [
-		{
-			"id": "week-01-lecture",
-			"week": 1,
-			"title": "Week 1 lecture",
-			"required": true,
-			"matchAny": ["lecture one", "session 1"],
-			"expectedIds": ["week-01-lecture"]
-		}
-	]
-}
+{ "meetings": [{ "id": "week-01-lecture", "week": 1, "title": "Week 1 lecture", "required": true, "matchAny": ["lecture one", "session 1"], "expectedIds": ["week-01-lecture"] }] }
 ```
 
 Each meeting needs a non-empty id and a positive integer week. title and required are optional; required defaults to true. matchAny and expectedIds are optional arrays of strings.
 
-# Matching removes punctuation and spaces, lowercases text, then checks for a partial match in the source-relative path, filename, mapped meetingTitle, or mapped expectedIds. The meeting id, matchAny values, and expectedIds are all candidate tokens.
+Matching removes punctuation and spaces, lowercases text, then checks for a partial match in the source-relative path, filename, mapped meetingTitle, or mapped expectedIds. The meeting id, matchAny values, and expectedIds are all candidate tokens.
 
 Expected-meeting matching reports one of these statuses:
 
@@ -124,6 +117,8 @@ Expected-meeting matching reports one of these statuses:
 | missing         | No matching source was found.                                   |
 
 Required meetings without found status appear in `missingExpectedMeetings` and the relevant week's `missingExpectedIds`. Optional meetings remain in the per-week report but do not make a week partial.
+
+===
 
 ## Review the output
 

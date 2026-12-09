@@ -1,6 +1,6 @@
 {
 	"name": "@terra-symposium/scraping",
-	"version": "0.2.0",
+	"version": "0.3.1",
 	"description": "Reusable browser, authentication, parallel-work, Canvas, syllabus, and transcript workflows",
 	"license": "Apache-2.0",
 	"repository": {
@@ -14,7 +14,12 @@
 		"node": ">=20"
 	},
 	"files": [
-		"dist",
+		"dist/*.js",
+		"dist/*.js.map",
+		"dist/*.d.ts",
+		"dist/*.d.ts.map",
+		"dist/cli",
+		"dist/workflows",
 		"src/cli/transcripts.mjs"
 	],
 	"exports": {
@@ -49,23 +54,33 @@
 		"syllabus-fetch": "./dist/cli/syllabus.js"
 	},
 	"scripts": {
-		"build": "tsc -p tsconfig.json",
-		"typecheck": "tsc --noEmit -p tsconfig.json",
-		"test": "pnpm run build && node --test tests/*.test.mjs",
-		"prepare": "pnpm run build",
+		"prepare": "pnpm run build && (test ! -d .git || husky config/husky)",
+		"changeset": "changeset",
+		"changeset:status": "changeset status",
+		"version-packages": "changeset version",
+		"build": "tsc -p config/tsconfig.json",
+		"test": "pnpm run build && mkdir -p tests/results && pnpm exec test-runner run --manifest config/tests.json",
+		"test:source-coverage": "node scripts/test-support/validate-source-coverage.mjs",
 		"canvas:export": "node dist/cli/export.js",
 		"canvas:transcripts": "node src/cli/transcripts.mjs",
 		"syllabus:fetch": "node dist/cli/syllabus.js",
-		"quality": "pnpm run quality:check",
-		"quality:fix": "pnpm --dir config run quality:fix",
-		"quality:check": "pnpm --dir config run quality:check"
+		"hygiene": "node \"$(git rev-parse --show-toplevel)/scripts/hygiene-runner.mjs\" hygiene",
+		"hygiene:all": "node \"$(git rev-parse --show-toplevel)/scripts/hygiene-runner.mjs\" hygiene --all",
+		"verify": "pnpm run hygiene:all && pnpm run test",
+		"skills:prepare": "terra-skills prepare",
+		"skills:check": "terra-skills check"
 	},
 	"dependencies": {
 		"adm-zip": "^0.6.1",
 		"playwright": "^1.62.1"
 	},
 	"devDependencies": {
+		"@changesets/cli": "3.0.3",
+		"@terra-symposium/reporting": "0.8.1",
+		"@terra-symposium/skills": "latest",
+		"@terra-symposium/testing": "0.3.3",
 		"@types/node": "^24.0.0",
+		"husky": "9.1.7",
 		"typescript": "5.9.3"
 	},
 	"publishConfig": {

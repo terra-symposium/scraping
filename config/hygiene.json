@@ -1,6 +1,5 @@
 {
-	"$schema": "./config/node_modules/@terra-symposium/standards-quality/quality.schema.json",
-	"root": ".",
+	"$schema": "./config/node_modules/@terra-symposium/hygiene/hygiene.schema.json",
 	"configRoot": "config",
 	"sourceRoots": ["."],
 	"languageProfiles": ["c", "java", "python"],
@@ -38,14 +37,17 @@
 		"knip": "config/node_modules/.bin/knip",
 		"prettier": "config/node_modules/.bin/prettier"
 	},
-	"tsconfig": "tsconfig.json",
+	"tsconfig": "config/tsconfig.json",
 	"oneLineImports": true,
 	"prettierPrintWidth": 180,
 	"documentation": {
 		"required": {
 			"types": true,
 			"functions": true,
-			"exportedFunctions": true
+			"exportedFunctions": true,
+			"importSection": true,
+			"fileHeader": true,
+			"multilineTsdoc": true
 		},
 		"commandRoots": ["."]
 	},
@@ -58,7 +60,7 @@
 		"accessibility": true,
 		"display-name": true,
 		"performance-patterns": true,
-		"documented-commands": true,
+		"documented-cmds": true,
 		"lint": true,
 		"knip": true,
 		"dead-code": true,
@@ -80,13 +82,14 @@
 		"extensions": [".cjs", ".cts", ".js", ".jsx", ".mjs", ".mts", ".ts", ".tsx"]
 	},
 	"security": {
-		"runtimeRoots": ["src/workflows/parallel.ts"]
+		"runtimeRoots": ["src/workflows/parallel.ts", "scripts/hygiene-runner.mjs", "scripts/test-support/validate-source-coverage.mjs", "tests/tooling.test.mjs"]
 	},
+	"protectedIdentifiers": ["directory"],
 	"github": {
 		"repositories": ["Terra-Symposium/scraping"]
 	},
 	"autofix": {
 		"document": false
 	},
-	"qualityCommands": [{ "name": "test", "command": "pnpm", "args": ["run", "test"] }]
+	"skippedDirectories": []
 }
