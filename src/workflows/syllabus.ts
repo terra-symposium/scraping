@@ -272,17 +272,6 @@ function ignoreSyllabusFailure(): undefined {
 }
 
 /**
- * Compares syllabus archive entries by their stored paths.
- *
- * @param left - First archive entry.
- * @param right - Second archive entry.
- * @return Locale comparison result for the entry names.
- */
-function compArchiveEntryNames(left: { entryName: string }, right: { entryName: string }): number {
-	return left.entryName.localeCompare(right.entryName);
-}
-
-/**
  * Checks whether the syllabus page body is visible, treating a locator timeout as not ready.
  *
  * @param page - Curriculum page whose body is being checked.
