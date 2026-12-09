@@ -1,361 +1,76 @@
-# Complete repository test plan: scraping
+# Test follow-up
 
-This checklist inventories repository-owned functions, documents, and configuration as of the current working tree. It is a plan, not a claim that every item is already tested. Update it when an owned source or document changes.
+This is a short list of verified coverage work, not a generated source-function count. The test manifest and owning suites are listed in [README.md](README.md).
 
-## Scope and method
+- [x] Add focused assertions for Canvas URL/file helpers, course and module selection, page reads, downloads, exports, and URL-secret sanitization in `tests/canvas.test.mjs`. This is behavior coverage, not exhaustive branch coverage.
+- [x] Check that `checkCollection` rejects nonexistent captured files while allowing a repeated source ID when the later row is explicitly marked `duplicate`.
+- [x] Assert `checkCollection` reports missing identity labels, invalid provenance URLs, and captured rows without a local path.
+- [x] Validate imported collection status strings at runtime; TypeScript unions do not validate parsed JSON or JavaScript callers.
+- [x] Audit both `collection.ts` exports and test HTTP/HTTPS provenance, malformed URLs, every status value, missing-reason rules, duplicate IDs, and captured-file boundaries.
+- [x] Run the actual Hygiene wrapper in scope-inspection mode from repository and nested-package roots; assert resolved scope, config, and forwarded arguments without running the expensive checks.
+- [x] Exercise the Hygiene wrapper's actual injected dispatch from repository, `config/`, and nested-package roots; assert transformed config, `--fix` defaults, warning/safe-fix handling, outside-root rejection, and temporary-config cleanup.
+- [x] Add Canvas URL/filename boundaries and failures for empty page reads, redirected downloads, failed downloads, and response disposal.
+- [x] Verify `safeCanvasUrl` redacts credentials as well as query and fragment data when malformed URL syntax forces its fallback path.
+- [x] Keep malformed percent-encoded Canvas fragments usable as stable source keys; a URL parser accepts them even though `decodeURIComponent` throws.
+- [x] Verify a successful Canvas HTTP response containing an HTML preview is rejected as a file, recorded as inaccessible, and disposed.
+- [x] Verify duplicate transcript mapping basenames do not attach either mapping's provenance to unrelated source files.
+- [x] Test `canvas-export` option forms (`--name=value` and `--name value`), group aliases, boolean switches, and pre-browser validation.
+- [x] Test `syllabus-fetch` option forms, positive timeout validation, and case normalization without contacting a curriculum site.
+- [x] Exercise syllabus timeout parsing at empty, negative, zero, fractional, nonnumeric, unsafe, minimum valid, and maximum safe-integer boundaries.
+- [x] Audit `cli/options.ts` as one module: assert the full default objects, separated and inline values, parser aliases, switch interactions, and timeout boundaries through its pure parsers.
+- [x] Verify an authenticated syllabus page that does not start a Word download returns a useful error and closes its browser session exactly once.
+- [x] Verify a downloaded syllabus whose filesystem save fails preserves the save error and still closes its browser session exactly once.
+- [x] Exercise `normalizeSyllabusDocument` rejection of unsupported files and ZIPs that contain no eligible syllabus Word document.
+- [x] Verify ZIP entry paths cannot escape the selected syllabus output directory during document extraction.
+- [x] Verify `acquireWorkflowSlot` recovers a malformed lock record before writing the current process ID and releasing the slot.
+- [x] Verify `acquireWorkflowSlot` reclaims a lock whose recorded process has exited before acquiring and releasing the slot.
+- [x] Expand package-entry smoke tests to assert each intended function export for every declared package subpath.
+- [x] Reconcile the checked public-function inventory against functions actually re-exported from `src/index.ts`, so a newly added root API function cannot silently escape the assertion-bearing test requirement.
+- [x] Connect manifest results to the shared reporting package and replace per-suite-only XML output with the stable domain-grouped `tests/results/report.xlsx` and `report.pptx` contract; partial runs update only the selected test file's identities and preserve other domains.
+- [x] Keep workbook worksheets keyed by product domain when the installed Reporting package groups by test file; retain the original test path in the detail row, and exclude nonvisual unit cases from screenshot decks.
+- [x] Audit each callable export across the package entry point and declared subpaths against an owning behavior suite. `tests/package.test.mjs` verifies the runtime export surface and requires each root export to be called inside an assertion-bearing behavior case outside the export smoke test; retain manual review because static linkage cannot judge assertion quality or branch coverage.
+- [x] Add direct browser lifecycle assertions for default storage-path sanitization, launch options and saved-state loading, idempotent resource cleanup, callback result/error preservation, and the fallback close path in `tests/browser.test.mjs`.
+- [x] Assert Chromium cleanup when browser context creation rejects, including preservation of the original context error if browser close also rejects.
+- [x] Verify an interactive-start callback failure closes both the initial and visible authentication sessions, preserves the callback error, and does not persist unauthenticated state.
+- [x] Assert persistent Chromium cleanup when `launchPersistentContext` returns a context without a `Browser` handle.
+- [x] Verify app-specific readiness-check rejections propagate unchanged, close the session, and do not get mistaken for a normal unauthenticated state that should be captured.
+- [x] Verify authenticated-state serialization failures preserve the original error, close the successful browser session exactly once, and leave no state file.
+- [x] Exercise interactive-auth timeout cleanup in `tests/browser.test.mjs`: force the deadline boundary deterministically, assert the session closes exactly once, and assert invalid state is never persisted. This complements readiness polling; neither fixture case proves a real provider sign-in.
+- [x] Review changed Canvas and CLI contracts against their behavior assertions: URL/filename handling, response disposal, empty page errors, module-file attachment capture, CLI option aliases/forms, and pre-browser validation.
+- [x] Verify report aggregation through executable TAP mapping, workbook/deck domain grouping, and partial-run retention assertions in `tests/reporting.test.mjs`.
+- [x] Verify TAP skip/todo annotations become skipped rows, suite summaries are omitted, missing durations normalize to zero, and failed-case diagnostics survive; fix the skip classifier so `# SKIP` and `# TODO` are not misreported as passed.
+- [x] Assert expected-meeting `wrong-week`, `unassigned-week`, and optional `missing` statuses through the transcript CLI; verify only required gaps appear in the manifest and CLI summary.
+- [x] Verify explicit transcript week mappings override conflicting filename hints, while sources beyond the requested week range are excluded from week outputs and retained as manifest diagnostics.
+- [x] Verify `canvas-transcripts --help` documents all public options and missing required paths exit before creating output.
+- [x] Check the curriculum source table against all eight supported jurisdictions, validate HTTPS host URLs, and lock the NSW default selection in `tests/syllabus.test.mjs`.
+- [x] Add source-to-test markers and a Standards-validator manifest for all four runtime declarations in `src/cli/options.ts`; keep it opt-in until the shared validator is released and CI can use it.
+- [ ] After `@terra-symposium/testing` publishes the coverage API, wire the manifest-backed source-to-test validator into this repo's `pnpm test` and CI. The installed `0.3.3` exposes only test-plan APIs, so the current 123-row repository-wide source inventory is locally validated but not enforced by CI.
+- [x] Extend the validator scope to both named functions and the owner-covered missing-file callback in `src/collection.ts`, linked to the collection behavior cases.
+- [x] Add source-to-test rows for all seven function-like declarations in `src/workflows/parallel.ts`; assert worker-count invalid boundaries and link queue helpers and the release callback to their owner behavior cases.
+- [x] Assert workflow slot acquisition supplies its fallback cancellation error when the abort signal has no usable reason.
+- [x] Verify a slot waiter rejects promptly when cancellation occurs after it has encountered an occupied lock.
+- [x] Inject a lock-owner write failure after exclusive creation; require descriptor closure and lock-file removal so later runs do not wait on a live PID with a partial lock.
+- [x] Simulate `process.kill(pid, 0)` returning `EPERM`; assert the slot manager keeps the lock as owned and cancellation stops waiting without deleting it.
+- [x] Simulate unsupported lock-directory `chmod`; assert acquisition, lock ownership, and release still work on platforms that cannot apply the requested permissions.
+- [x] Reject zero, negative, fractional, unsafe, and non-finite workflow pool sizes before creating the lock directory.
+- [x] Map all eleven function-like declarations in `src/workflows/syllabus.ts`; add filename sanitization and rejected-body assertions, and link each browser/download callback to the owner workflow case.
+- [x] Map all 18 function-like declarations in `src/cli/transcripts.mjs`; link report, matching, normalization, and output behavior to assertion-bearing CLI cases, and reject malformed JSON and invalid meeting/mapping shapes.
+- [x] Map all 16 function-like declarations in `src/workflows/browser.ts`; exercise missing state, persistent close errors, failure capture, and readiness polling, and classify each callback by its owner case.
+- [x] Map all 42 function-like declarations in `src/canvas.ts`; execute serialized DOM/readiness callbacks, assert locked and linked-item handling, and cover fallback discovery and interactive export. Classify 14 callback rows with their behavior-owning cases.
+- [x] Extract an injectable `runSyllabusCli` command entry point and assert the exact interactive sign-in notice and its ordering before the JSON result, without launching a browser or signing in.
+- [x] Assert `runSyllabusCli` reports a rejected syllabus workflow through the error output and returns status `1` without printing a success result.
+- [x] Audit the whole `src/cli/syllabus.ts` module: verify injected help skips workflow startup and non-`Error` rejections are rendered as text with failure status.
+- [x] Extract an injectable `runCanvasExportCli` entry point and assert parsed options, JSON output, scrape failure handling, and exit status without launching a browser.
+- [x] Audit the whole `src/cli/export.ts` module: link shipped help and missing-URL subprocess cases, then verify injected help short-circuits and non-`Error` scrape rejections become readable error text.
+- [x] Cover the empty Canvas dashboard export path: redact credentials, query, and fragment data from the surfaced error and failure log, write only the export log, and close the authenticated session.
+- [x] Treat transcript mapping URLs as untrusted metadata: retain only HTTP(S) URLs and remove credentials, query strings, and fragments before writing reports.
+- [x] Separate invalid-jurisdiction page preparation into an assertion-linked case that verifies rejection happens before any navigation side effect.
+- [x] Assert course discovery uses an anchor accessible label when dashboard title metadata and visible text are absent; this local DOM-reader fallback check does not prove Canvas markup in every account theme.
 
-- Function entries identify the source path and line. Exercise the stated normal, edge, and failure scenarios; link or add assertions as each entry is completed.
-- Document entries require rendering, link checking, and content review. Execute documented commands against the current repository.
-- Generated output, dependencies, vendored trees, bundled course viewers, and Portfolio pinned `projects/` snapshots are covered through build, package, and integration checks rather than individual upstream functions. Keep those boundaries under review when their inputs change.
-- Put produced reports, screenshots, traces, and coverage under `tests/results/`.
+## Verification boundaries
 
-## Function and executable source inventory
+- Browser, Canvas, curriculum, and download workflows use deterministic Playwright/API fixtures. Live Canvas session/course/module/file/download behavior is unverified. No live curriculum host has been checked for the eight configured jurisdictions, including the NSW picker and Word download controls; see the explicit gates in [README.md](README.md).
+- Export presence and a passing case count do not establish exhaustive branch coverage. The test suites target material behavior, invalid inputs, and important cleanup/failure paths; do not treat syntax-based function inventories as coverage.
+- The authored JavaScript/TypeScript AST inventory finds 123 runtime function-like declarations across 20 source files: 104 declarations in `src/`, 8 in `scripts/test-support/hygiene-runner.mjs`, and 11 in `scripts/test-support/record-suite.mjs`. All 123 rows classify as 68 behaviors, 16 owner-covered helpers, and 39 callbacks. This includes nested callbacks, so audit ownership before treating each declaration as a separate behavior. Local validator passes; repository-wide function coverage remains incomplete until the shared package exposes coverage validation to `pnpm test` and CI.
 
-### `config/eslint.config.mjs`
-
-- [ ] File behavior: execute or compile this source, including expected output and failure handling. No direct test file is linked yet.
-
-### `config/prettier.config.cjs`
-
-- [ ] File behavior: execute or compile this source, including expected output and failure handling. No direct test file is linked yet.
-
-### `eslint.config.mjs`
-
-- [ ] File behavior: execute or compile this source, including expected output and failure handling. No direct test file is linked yet.
-
-### `scripts/quality-runner.mjs`
-
-- [ ] `callback@18` (line 18): Test expected input/output, empty and boundary cases, and a relevant failure path. No direct test file is linked yet.
-- [ ] `callback@45` (line 45): Test expected input/output, empty and boundary cases, and a relevant failure path. No direct test file is linked yet.
-- [ ] `isBuildOrTest` (line 50): Run on clean input; verify deterministic output and a useful failure on invalid input. No direct test file is linked yet.
-- [ ] `callback@53` (line 53): Test expected input/output, empty and boundary cases, and a relevant failure path. No direct test file is linked yet.
-- [ ] `callback@55` (line 55): Test expected input/output, empty and boundary cases, and a relevant failure path. No direct test file is linked yet.
-
-### `src/canvas.ts`
-
-- [ ] `ignoreCanvasWaitFailure` (line 122): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `ignoreCanvasVisibilityFailure` (line 131): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `defaultCanvasLogger` (line 141): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `ignoreCanvasLog` (line 149): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `readCanvasCourseLinks` (line 157): Test found, missing, unauthorized, and upstream-failure results. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `readRawCanvasGroups` (line 183): Test found, missing, unauthorized, and upstream-failure results. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `isCanvasNotModuleItemUrl` (line 201): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `hasCanvasReadableContent` (line 210): Test found, missing, unauthorized, and upstream-failure results. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `readCanvasBodyText` (line 224): Test found, missing, unauthorized, and upstream-failure results. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `readCanvasPageLinks` (line 241): Render each state; check interactions, accessibility, loading, and error behavior. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `safeCanvasUrl` (line 260): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `canvasFileUrl` (line 280): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `canvasFileDownloadUrl` (line 297): Test found, missing, unauthorized, and upstream-failure results. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `canvasSourceKey` (line 309): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `isCanvasPreviewBody` (line 325): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `canvasCourseUrl` (line 338): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `sMessage` (line 354): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `sName` (line 364): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `sanitizeCanvasFileName` (line 384): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `inferCanvasFileName` (line 399): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `canvasResponseFileName` (line 429): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `downloadCanvasFile` (line 453): Test found, missing, unauthorized, and upstream-failure results. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `discoverCanvasCourses` (line 472): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `collectCourses` (line 481): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `getCanvasModuleGroups` (line 511): Test found, missing, unauthorized, and upstream-failure results. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `readCanvasPage` (line 544): Render each state; check interactions, accessibility, loading, and error behavior. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `scrapeCanvasGroup` (line 570): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `scrapeCanvasCourse` (line 641): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `normalizeCanvasUrl` (line 663): Test valid, malformed, empty, and boundary input; assert exact output or error. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `isCanvasReady` (line 680): Test found, missing, unauthorized, and upstream-failure results. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `scrapeCanvas` (line 700): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `log` (line 711): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `openCanvasPage` (line 722): Render each state; check interactions, accessibility, loading, and error behavior. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-- [ ] `notifyCanvasInteractiveStart` (line 732): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/canvas.test.mjs`](../tests/canvas.test.mjs).
-
-### `src/cli/export.ts`
-
-- [ ] `option` (line 23): Test expected input/output, empty and boundary cases, and a relevant failure path. No direct test file is linked yet.
-- [ ] `parseGroupMatches` (line 37): Test valid, malformed, empty, and boundary input; assert exact output or error. No direct test file is linked yet.
-
-### `src/cli/syllabus.ts`
-
-- [ ] `option` (line 31): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/syllabus.test.mjs`](../tests/syllabus.test.mjs).
-- [ ] `notifyInteractiveSignIn` (line 41): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/syllabus.test.mjs`](../tests/syllabus.test.mjs).
-
-### `src/cli/transcripts.mjs`
-
-- [ ] `getOptionValue` (line 45): Test found, missing, unauthorized, and upstream-failure results. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `isRecord` (line 119): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `isExpectedMeeting` (line 129): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `isStringArray` (line 152): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `hash` (line 167): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `normLookup` (line 178): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `normMatch` (line 189): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `readJson` (line 203): Test found, missing, unauthorized, and upstream-failure results. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `compNumbers` (line 221): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `compSourceEntries` (line 232): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `createExpectedMeetingReport` (line 242): Test successful mutation, duplicate/conflict, validation, and failed-write behavior. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `entryMatchesMeeting` (line 271): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `toMatchedSource` (line 299): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `toReportFile` (line 309): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `renderWeekBody` (line 330): Render each state; check interactions, accessibility, loading, and error behavior. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `renderTranscript` (line 344): Render each state; check interactions, accessibility, loading, and error behavior. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `fmtMetadataField` (line 364): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-- [ ] `createSummary` (line 373): Test successful mutation, duplicate/conflict, validation, and failed-write behavior. Candidate coverage: [`tests/transcripts.test.mjs`](../tests/transcripts.test.mjs).
-
-### `src/index.ts`
-
-- [ ] File behavior: execute or compile this source, including expected output and failure handling. No direct test file is linked yet.
-
-### `src/workflows/browser.ts`
-
-- [ ] `ignoreCleanupFailure` (line 92): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-- [ ] `storageStateExists` (line 102): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-- [ ] `createDefaultWorkflowSession` (line 117): Test successful mutation, duplicate/conflict, validation, and failed-write behavior. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-- [ ] `resolveWorkflowStorageStatePath` (line 132): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-- [ ] `launchWorkflowSession` (line 150): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-- [ ] `closePersistentContext` (line 168): Test successful mutation, duplicate/conflict, validation, and failed-write behavior. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-- [ ] `closeWorkflowBrowser` (line 180): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-- [ ] `closeWorkflowSession` (line 200): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-- [ ] `withWorkflowSession` (line 217): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-- [ ] `saveStorageState` (line 231): Test successful mutation, duplicate/conflict, validation, and failed-write behavior. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-- [ ] `authenticateWorkflow` (line 246): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-- [ ] `open` (line 257): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-- [ ] `captureFailure` (line 265): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-- [ ] `ready` (line 272): Test found, missing, unauthorized, and upstream-failure results. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-- [ ] `waitForInteractivePoll` (line 295): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/browser.test.mjs`](../tests/browser.test.mjs).
-
-### `src/workflows/index.ts`
-
-- [ ] File behavior: execute or compile this source, including expected output and failure handling. No direct test file is linked yet.
-
-### `src/workflows/parallel.ts`
-
-- [ ] `positiveInt` (line 61): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/parallel.test.mjs`](../tests/parallel.test.mjs).
-- [ ] `resolveWorkerCount` (line 79): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/parallel.test.mjs`](../tests/parallel.test.mjs).
-- [ ] `runQueued` (line 109): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/parallel.test.mjs`](../tests/parallel.test.mjs).
-- [ ] `drainQueue` (line 126): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/parallel.test.mjs`](../tests/parallel.test.mjs).
-- [ ] `compFailureIndex` (line 145): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/parallel.test.mjs`](../tests/parallel.test.mjs).
-- [ ] `acquireWorkflowSlot` (line 156): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/parallel.test.mjs`](../tests/parallel.test.mjs).
-- [ ] `releaseSlot` (line 188): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/parallel.test.mjs`](../tests/parallel.test.mjs).
-
-### `src/workflows/syllabus.ts`
-
-- [ ] `prepareAustralianSyllabusPage` (line 126): Render each state; check interactions, accessibility, loading, and error behavior. Candidate coverage: [`tests/syllabus.test.mjs`](../tests/syllabus.test.mjs).
-- [ ] `sFileName` (line 159): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/syllabus.test.mjs`](../tests/syllabus.test.mjs).
-- [ ] `ignoreSyllabusFailure` (line 178): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/syllabus.test.mjs`](../tests/syllabus.test.mjs).
-- [ ] `compArchiveEntryNames` (line 189): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/syllabus.test.mjs`](../tests/syllabus.test.mjs).
-- [ ] `isSyllabusBodyVisible` (line 199): Test expected input/output, empty and boundary cases, and a relevant failure path. Candidate coverage: [`tests/syllabus.test.mjs`](../tests/syllabus.test.mjs).
-- [ ] `readSyllabusBodyText` (line 213): Test found, missing, unauthorized, and upstream-failure results. Candidate coverage: [`tests/syllabus.test.mjs`](../tests/syllabus.test.mjs).
-- [ ] `isAustralianSyllabusPageReady` (line 228): Render each state; check interactions, accessibility, loading, and error behavior. Candidate coverage: [`tests/syllabus.test.mjs`](../tests/syllabus.test.mjs).
-- [ ] `fetchAustralianSyllabus` (line 242): Test found, missing, unauthorized, and upstream-failure results. Candidate coverage: [`tests/syllabus.test.mjs`](../tests/syllabus.test.mjs).
-- [ ] `openSyllabusPage` (line 252): Render each state; check interactions, accessibility, loading, and error behavior. Candidate coverage: [`tests/syllabus.test.mjs`](../tests/syllabus.test.mjs).
-- [ ] `waitForSyllabusDownload` (line 263): Test found, missing, unauthorized, and upstream-failure results. Candidate coverage: [`tests/syllabus.test.mjs`](../tests/syllabus.test.mjs).
-- [ ] `normalizeSyllabusDocument` (line 304): Test valid, malformed, empty, and boundary input; assert exact output or error. Candidate coverage: [`tests/syllabus.test.mjs`](../tests/syllabus.test.mjs).
-
-### `tests/browser.test.mjs`
-
-- [ ] `callback@10` (line 10): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `createSession` (line 22): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@27` (line 27): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@28` (line 28): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `storageState` (line 37): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `close` (line 42): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `open` (line 44): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `isReady` (line 45): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `onInteractiveStart` (line 46): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@67` (line 67): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `createSession` (line 77): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `storageState` (line 77): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `close` (line 77): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `open` (line 78): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `isReady` (line 79): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@90` (line 90): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `createSession` (line 99): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `close` (line 99): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `open` (line 100): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `isReady` (line 103): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@105` (line 105): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@113` (line 113): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `storageState` (line 124): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `close` (line 128): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `newContext` (line 131): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `close` (line 135): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@137` (line 137): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `open` (line 145): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `isReady` (line 146): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-
-### `tests/canvas.test.mjs`
-
-- [ ] `canvasAnchor` (line 31): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `querySelector` (line 36): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `getAttribute` (line 36): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `getAttribute` (line 37): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `closest` (line 38): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `canvasModule` (line 47): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `querySelector` (line 49): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `querySelectorAll` (line 49): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `canvasPageFixture` (line 57): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `url` (line 62): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `goto` (line 63): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `waitForLoadState` (line 67): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `waitForURL` (line 68): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `waitForFunction` (line 71): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `evaluate` (line 72): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `locator` (line 73): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `first` (line 75): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `waitFor` (line 76): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `isVisible` (line 77): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `evaluateAll` (line 78): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `locator` (line 84): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `evaluateAll` (line 85): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `url` (line 96): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@102` (line 102): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@104` (line 104): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@117` (line 117): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `locator` (line 119): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `waitFor` (line 121): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `evaluateAll` (line 123): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `querySelector` (line 126): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `querySelectorAll` (line 127): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `closest` (line 128): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `closest` (line 129): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `closest` (line 130): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@150` (line 150): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `get` (line 158): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `ok` (line 161): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `status` (line 162): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `url` (line 163): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `headers` (line 164): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `body` (line 165): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `dispose` (line 166): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@189` (line 189): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@200` (line 200): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@218` (line 218): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@229` (line 229): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@237` (line 237): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `log` (line 255): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `createSession` (line 256): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `newPage` (line 259): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `get` (line 261): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `ok` (line 262): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `status` (line 263): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `url` (line 264): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `headers` (line 265): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `body` (line 266): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `dispose` (line 267): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `storageState` (line 270): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `close` (line 274): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-
-### `tests/parallel.test.mjs`
-
-- [ ] `resolvesWorkerOverrides` (line 15): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `runsBoundedQueueWork` (line 26): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `executeItem` (line 35): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `failureIndex` (line 60): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `releasesWorkflowSlots` (line 67): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@87` (line 87): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `runWorker` (line 110): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@111` (line 111): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@114` (line 114): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-
-### `tests/syllabus.test.mjs`
-
-- [ ] `normArchiveSelectsOneSyllabusDocument` (line 13): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@36` (line 36): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@53` (line 53): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `url` (line 57): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `goto` (line 58): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@70` (line 70): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@74` (line 74): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `isDisabled` (line 75): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `isChecked` (line 76): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `click` (line 77): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `url` (line 83): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `locator` (line 84): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `fill` (line 85): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `filter` (line 86): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `first` (line 86): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `click` (line 86): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `locator` (line 89): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `first` (line 90): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `waitFor` (line 90): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `count` (line 90): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `nth` (line 90): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `first` (line 92): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `check` (line 92): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@100` (line 100): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@100` (line 100): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@107` (line 107): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `page` (line 113): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `url` (line 113): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `locator` (line 113): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `isVisible` (line 113): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `innerText` (line 113): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@119` (line 119): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `onInteractiveStart` (line 134): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `createSession` (line 135): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `url` (line 143): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `goto` (line 149): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `locator` (line 152): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `isVisible` (line 154): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `innerText` (line 154): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `getByRole` (line 156): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `click` (line 159): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `waitForEvent` (line 161): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `suggestedFilename` (line 163): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `saveAs` (line 163): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `newPage` (line 167): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `storageState` (line 168): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `close` (line 173): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@190` (line 190): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `createSession` (line 198): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `url` (line 204): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `goto` (line 210): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `newPage` (line 214): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `close` (line 214): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-
-### `tests/transcripts.test.mjs`
-
-- [ ] `runTranscriptInventory` (line 16): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@20` (line 20): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@66` (line 66): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@77` (line 77): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-- [ ] `callback@87` (line 87): Run this test and verify its assertions cover the helper, failure path, and relevant fixture. No direct test file is linked yet.
-
-## Document inventory
-
-- [ ] [`.changeset/repository-structure.md`](../.changeset/repository-structure.md): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`CHANGELOG.md`](../CHANGELOG.md): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`README.md`](../README.md): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`config/docs/01-scraping/01-getting-started/01-overview.mdx`](../config/docs/01-scraping/01-getting-started/01-overview.mdx): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`config/docs/01-scraping/01-getting-started/index.mdx`](../config/docs/01-scraping/01-getting-started/index.mdx): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`config/docs/01-scraping/02-guides/01-browser-sessions.mdx`](../config/docs/01-scraping/02-guides/01-browser-sessions.mdx): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`config/docs/01-scraping/02-guides/02-parallel-work.mdx`](../config/docs/01-scraping/02-guides/02-parallel-work.mdx): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`config/docs/01-scraping/02-guides/03-canvas-export.mdx`](../config/docs/01-scraping/02-guides/03-canvas-export.mdx): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`config/docs/01-scraping/02-guides/04-australian-syllabus.mdx`](../config/docs/01-scraping/02-guides/04-australian-syllabus.mdx): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`config/docs/01-scraping/02-guides/05-transcript-inventory.mdx`](../config/docs/01-scraping/02-guides/05-transcript-inventory.mdx): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`config/docs/01-scraping/02-guides/index.mdx`](../config/docs/01-scraping/02-guides/index.mdx): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`config/docs/01-scraping/03-reference/01-canvas.mdx`](../config/docs/01-scraping/03-reference/01-canvas.mdx): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`config/docs/01-scraping/03-reference/02-workflows.mdx`](../config/docs/01-scraping/03-reference/02-workflows.mdx): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`config/docs/01-scraping/03-reference/03-command-line.mdx`](../config/docs/01-scraping/03-reference/03-command-line.mdx): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`config/docs/01-scraping/03-reference/index.mdx`](../config/docs/01-scraping/03-reference/index.mdx): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`config/docs/01-scraping/04-maintenance/01-quality-and-release.mdx`](../config/docs/01-scraping/04-maintenance/01-quality-and-release.mdx): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`config/docs/01-scraping/04-maintenance/index.mdx`](../config/docs/01-scraping/04-maintenance/index.mdx): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-- [ ] [`docs/README.md`](../docs/README.md): Render, check links and examples, then review each factual claim and instruction against the current implementation.
-
-## Configuration and other owned files
-
-- [ ] `.changeset/config.json`: validate syntax or schema, exercise its owning tool, and check references to this file.
-- [ ] `.github/workflows/check.yml`: validate syntax or schema, exercise its owning tool, and check references to this file.
-- [ ] `.gitignore`: validate syntax or schema, exercise its owning tool, and check references to this file.
-- [ ] `LICENSE`: validate syntax or schema, exercise its owning tool, and check references to this file.
-- [ ] `config/.prettierrc.json`: validate syntax or schema, exercise its owning tool, and check references to this file.
-- [ ] `config/husky/pre-commit`: validate syntax or schema, exercise its owning tool, and check references to this file.
-- [ ] `config/knip.json`: validate syntax or schema, exercise its owning tool, and check references to this file.
-- [ ] `config/package.json`: validate syntax or schema, exercise its owning tool, and check references to this file.
-- [ ] `config/patches/@terra-symposium__docs@0.4.3.patch`: validate syntax or schema, exercise its owning tool, and check references to this file.
-- [ ] `config/pnpm-lock.yaml`: validate syntax or schema, exercise its owning tool, and check references to this file.
-- [ ] `config/pnpm-workspace.yaml`: validate syntax or schema, exercise its owning tool, and check references to this file.
-- [ ] `config/quality.json`: validate syntax or schema, exercise its owning tool, and check references to this file.
-- [ ] `config/tsconfig.json`: validate syntax or schema, exercise its owning tool, and check references to this file.
-- [ ] `package.json`: validate syntax or schema, exercise its owning tool, and check references to this file.
-- [ ] `pnpm-lock.yaml`: validate syntax or schema, exercise its owning tool, and check references to this file.
-
-Inventory: 249 function-like declarations, 18 documents, 16 other owned files, and 18 executable source files.
+Keep generated evidence in `tests/results/`. Do not count types, callback parameters, or third-party Playwright methods as repository functions requiring direct tests.

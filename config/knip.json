@@ -1,12 +1,21 @@
 {
 	"workspaces": {
 		"..": {
-			"entry": ["src/index.ts", "src/workflows/index.ts", "src/cli/export.ts", "src/cli/syllabus.ts", "src/cli/transcripts.mjs", "tests/**/*.test.mjs", "scripts/quality-runner.mjs"],
-			"project": ["src/**/*.{ts,mjs}", "tests/**/*.mjs", "scripts/quality-runner.mjs"]
+			"entry": [
+				"src/index.ts",
+				"src/workflows/index.ts",
+				"src/cli/export.ts",
+				"src/cli/syllabus.ts",
+				"src/cli/transcripts.mjs",
+				"tests/**/*.test.mjs",
+				"scripts/hygiene-runner.mjs",
+				"scripts/test-support/record-suite.mjs"
+			],
+			"project": ["src/**/*.{ts,mjs}", "tests/**/*.mjs", "scripts/hygiene-runner.mjs", "scripts/test-support/record-suite.mjs"]
 		},
 		".": {
-			"entry": ["quality-entry.mjs"],
-			"project": ["quality-entry.mjs"]
+			"entry": ["hygiene-entry.mjs"],
+			"project": ["hygiene-entry.mjs"]
 		}
 	}
 }

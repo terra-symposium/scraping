@@ -1,5 +1,6 @@
 /**
  * src/workflows/syllabus.ts
+ * Fetches and normalizes public Australian curriculum documents.
  */
 
 /*//////////////////////////////////////////////////
@@ -12,12 +13,12 @@ import path from 'node:path';
 import { access, copyFile, mkdir, writeFile } from 'node:fs/promises';
 import { authenticateWorkflow, resolveWorkflowStorageStatePath } from './browser.js';
 import { safeSourceUrl } from '../collection.js';
-import type { CollectedItem } from '../collection.js';
 
 // COMPONENTS
 import AdmZip from 'adm-zip';
 
 // TYPES
+import type { CollectedItem } from '../collection.js';
 import type { Page } from 'playwright';
 import type { WorkflowBrowserSession, WorkflowSessionFactoryOptions } from './browser.js';
 
@@ -109,7 +110,7 @@ export type FetchAustralianSyllabusOptions = PrepareAustralianSyllabusPageOption
 	/**
 	 * Optional factory for consumer-specific browser sessions.
 	 */
-	createSession?: (options: WorkflowSessionFactoryOptions) => Promise<WorkflowBrowserSession>;
+	createSession?: (opts: WorkflowSessionFactoryOptions) => Promise<WorkflowBrowserSession>;
 };
 
 /**
@@ -178,6 +179,7 @@ export type NormalizedSyllabusDocument = {
 	archiveEntry?: string;
 };
 
+// @terra-test-source syllabus.prepare-page
 /**
  * Opens and prepares the public curriculum page for a state or territory.
  *
@@ -186,23 +188,23 @@ export type NormalizedSyllabusDocument = {
  *
  * @param page - Playwright page to navigate and prepare.
  * @param state - Australian jurisdiction whose curriculum page should be opened.
- * @param options - Optional NSW syllabus selection.
+ * @param opts - Optional NSW syllabus selection.
  *
  * @return The prepared Playwright page.
  */
-export async function prepareAustralianSyllabusPage(page: Page, state: AustralianSyllabusState, options: PrepareAustralianSyllabusPageOptions = {}): Promise<Page> {
+export async function prepareAustralianSyllabusPage(page: Page, state: AustralianSyllabusState, opts: PrepareAustralianSyllabusPageOptions = {}): Promise<Page> {
 	const src = AUSTRALIAN_SYLLABUS_SOURCES[state];
 	if (!src) throw new Error(`No curriculum source is configured for ${state}.`);
-	let current: URL | undefined;
+	let curr: URL | undefined;
 	try {
-		current = new URL(page.url());
+		curr = new URL(page.url());
 	} catch {
-		current = undefined;
+		curr = undefined;
 	}
 	const tgt = new URL(src.url);
-	if (!current || current.origin !== tgt.origin || current.pathname !== tgt.pathname) await page.goto(src.url, { waitUntil: 'domcontentloaded' });
+	if (!curr || curr.origin !== tgt.origin || curr.pathname !== tgt.pathname) await page.goto(src.url, { waitUntil: 'domcontentloaded' });
 	if (state !== 'NSW') return page;
-	const syllabusName = options.syllabusName || src.syllabusName || '';
+	const syllabusName = opts.syllabusName || src.syllabusName || '';
 	if (!syllabusName) throw new Error('The NSW curriculum workflow requires a syllabus selection.');
 	await page.locator('.custom-view__syllabus-container #search').fill(syllabusName);
 	await page.locator('.custom-view__syllabus-container label').filter({ hasText: syllabusName }).first().click();
@@ -217,20 +219,24 @@ export async function prepareAustralianSyllabusPage(page: Page, state: Australia
 		.locator('.tree-picker-id-content input')
 		.first()
 		.check({ force: true })
-		.catch(() => undefined);
+		.catch(
+			// @terra-test-source syllabus.prepare-optional-content-check
+			() => undefined,
+		);
 	return page;
 }
 
+// @terra-test-source syllabus.safe-filename
 /**
  * Sanitizes an operating-system filename using only printable, portable characters.
  *
- * @param value - Suggested filename from a curriculum download.
+ * @param val - Suggested filename from a curriculum download.
  *
  * @return Safe filename with a fallback when the suggestion becomes empty.
  */
-function sFileName(value: string): string {
+function sFileName(val: string): string {
 	const characters = [];
-	for (const character of path.basename(value.replaceAll('\\', '/'))) {
+	for (const character of path.basename(val.replaceAll('\\', '/'))) {
 		const code = character.codePointAt(0) || 0;
 		characters.push(code < 0x20 || code === 0x7f || '<>:"|?*'.includes(character) ? '_' : character);
 	}
@@ -242,6 +248,7 @@ function sFileName(value: string): string {
 	);
 }
 
+// @terra-test-source syllabus.compare-archive-entries
 /**
  * Compares syllabus archive entries by their stored paths.
  *
@@ -254,6 +261,7 @@ function compArchiveEntryNames(l: { entryName: string }, r: { entryName: string 
 	return l.entryName.localeCompare(r.entryName);
 }
 
+// @terra-test-source syllabus.page-ready
 /**
  * Checks whether a curriculum page is public and contains readable content.
  *
@@ -267,67 +275,80 @@ export async function isAustralianSyllabusPageReady(page: Page): Promise<boolean
 		!(await page
 			.locator('body')
 			.isVisible({ timeout: 1_000 })
-			.catch(() => false))
+			.catch(
+				// @terra-test-source syllabus.page-ready.visibility-error
+				() => false,
+			))
 	)
 		return false;
 	const text = await page
 		.locator('body')
 		.innerText()
-		.catch(() => '');
+		.catch(
+			// @terra-test-source syllabus.page-ready.text-error
+			() => '',
+		);
 	return text.trim().length > 0 && !/sign in to continue|authentication required/i.test(text.slice(0, 2_000));
 }
 
+// @terra-test-source syllabus.fetch
 /**
  * Downloads the default Word syllabus exposed by an Australian curriculum page.
  *
- * @param options - Jurisdiction, browser mode, output directory, and sign-in settings.
+ * @param opts - Jurisdiction, browser mode, output directory, and sign-in settings.
  *
  * @return Local filename, path, jurisdiction, and safe source URL.
  */
-export async function fetchAustralianSyllabus(options: FetchAustralianSyllabusOptions): Promise<FetchedAustralianSyllabus> {
-	const src = AUSTRALIAN_SYLLABUS_SOURCES[options.state];
-	if (!src) throw new Error(`No curriculum source is configured for ${options.state}.`);
-	const timeoutMs = options.timeoutMs || 30_000;
+export async function fetchAustralianSyllabus(opts: FetchAustralianSyllabusOptions): Promise<FetchedAustralianSyllabus> {
+	const src = AUSTRALIAN_SYLLABUS_SOURCES[opts.state];
+	if (!src) throw new Error(`No curriculum source is configured for ${opts.state}.`);
+	const timeoutMs = opts.timeoutMs || 30_000;
+	// @terra-test-source syllabus.fetch.open-page
+	// hygiene-ignore single-use -- Keep navigation in the authenticated page callback so it runs inside the workflow session.
+	const openPage = async (ctx: import('playwright').BrowserContext): Promise<Page> => {
+		const page = await ctx.newPage();
+		await page.goto(src.url, { waitUntil: 'domcontentloaded' });
+		return page;
+	};
 	const session = await authenticateWorkflow<Page>({
-		sessionName: `syllabus-${options.state.toLowerCase()}`,
-		storageStatePath: options.storageStatePath || resolveWorkflowStorageStatePath(`syllabus-${options.state.toLowerCase()}`),
-		headed: options.headed,
-		interactive: options.interactive ?? options.headed ?? false,
-		timeoutMs: options.timeoutMs || 15 * 60_000,
-		createSession: options.createSession,
-		open: async (context: import('playwright').BrowserContext): Promise<Page> => {
-			const page = await context.newPage();
-			await page.goto(src.url, { waitUntil: 'domcontentloaded' });
-			return page;
-		},
+		sessionName: `syllabus-${opts.state.toLowerCase()}`,
+		storageStatePath: opts.storageStatePath || resolveWorkflowStorageStatePath(`syllabus-${opts.state.toLowerCase()}`),
+		headed: opts.headed,
+		interactive: opts.interactive ?? opts.headed ?? false,
+		timeoutMs: opts.timeoutMs || 15 * 60_000,
+		createSession: opts.createSession,
+		open: openPage,
 		isReady: isAustralianSyllabusPageReady,
-		onInteractiveStart: options.onInteractiveStart,
+		onInteractiveStart: opts.onInteractiveStart,
 		authenticationRequiredMessage: 'The curriculum page requires sign-in. Retry with a headed interactive session.',
 	});
 	try {
-		const page = await prepareAustralianSyllabusPage(session.value, options.state, options);
+		const page = await prepareAustralianSyllabusPage(session.value, opts.state, opts);
 		const [download] = await Promise.all([
-			page.waitForEvent('download', { timeout: timeoutMs }).catch((cause: unknown) => {
-				throw new Error(`The ${options.state} curriculum page did not start a Word download.`, { cause });
-			}),
+			page.waitForEvent('download', { timeout: timeoutMs }).catch(
+				// @terra-test-source syllabus.fetch.download-error
+				(cause: unknown) => {
+					throw new Error(`The ${opts.state} curriculum page did not start a Word download.`, { cause });
+				},
+			),
 			page.getByRole('button', { name: /download as word/i }).click({ timeout: timeoutMs }),
 		]);
-		const fileName = sFileName(options.fileName || download.suggestedFilename());
-		const outputDir = path.resolve(options.outputDirectory || path.join(os.homedir(), 'Downloads', 'terra-symposium-scraping', 'syllabuses'));
+		const fileName = sFileName(opts.fileName || download.suggestedFilename());
+		const outputDir = path.resolve(opts.outputDirectory || path.join(os.homedir(), 'Downloads', 'terra-symposium-scraping', 'syllabuses'));
 		await mkdir(outputDir, { recursive: true, mode: 0o700 });
 		const filePath = path.join(outputDir, fileName);
 		await download.saveAs(filePath);
 		const srcUrl = safeSourceUrl(src.url);
 		return {
-			state: options.state,
+			state: opts.state,
 			sourceUrl: srcUrl,
 			filePath,
 			fileName,
 			capturedAt: new Date().toISOString(),
 			item: {
-				sourceId: `${srcUrl}#${options.state.toLowerCase()}`,
+				sourceId: `${srcUrl}#${opts.state.toLowerCase()}`,
 				title: fileName,
-				section: options.state,
+				section: opts.state,
 				safeUrl: srcUrl,
 				type: 'syllabus',
 				status: 'captured',
@@ -340,20 +361,21 @@ export async function fetchAustralianSyllabus(options: FetchAustralianSyllabusOp
 	}
 }
 
+// @terra-test-source syllabus.normalize-document
 /**
  * Copies a Word syllabus into the selected output directory or extracts one Word file from ZIP.
  *
  * @param file - Local Word document or ZIP archive path.
- * @param options - Output directory and optional filename.
+ * @param opts - Output directory and optional filename.
  *
  * @return Absolute path and source information for the resulting Word document.
  */
-export async function normalizeSyllabusDocument(file: string, options: NormalizeSyllabusDocumentOptions = {}): Promise<NormalizedSyllabusDocument> {
+export async function normalizeSyllabusDocument(file: string, opts: NormalizeSyllabusDocumentOptions = {}): Promise<NormalizedSyllabusDocument> {
 	const srcPath = path.resolve(file);
 	await access(srcPath);
-	const baseName = path.basename(options.fileName || srcPath);
+	const baseName = path.basename(opts.fileName || srcPath);
 	const ext = path.extname(baseName) || path.extname(srcPath);
-	const outputDir = path.resolve(options.outputDirectory || path.join(os.homedir(), 'Downloads', 'terra-symposium-scraping', 'syllabuses'));
+	const outputDir = path.resolve(opts.outputDirectory || path.join(os.homedir(), 'Downloads', 'terra-symposium-scraping', 'syllabuses'));
 	await mkdir(outputDir, { recursive: true, mode: 0o700 });
 	if (DOCX_I_REGEX.test(ext)) {
 		const fileName = sFileName(baseName);
