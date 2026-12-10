@@ -13,6 +13,17 @@
 	"engines": {
 		"node": ">=20"
 	},
+	"docs": {
+		"title": "Scraping",
+		"errorReporting": {
+			"endpoint": "https://terrasymposium.com/api/error-report",
+			"site": "scraping"
+		},
+		"description": "Guides and API reference for scraping workflows.",
+		"host": "127.0.0.1",
+		"port": 2060,
+		"out": "dist/docs"
+	},
 	"files": [
 		"dist/*.js",
 		"dist/*.js.map",
@@ -64,6 +75,8 @@
 		"canvas:export": "node dist/cli/export.js",
 		"canvas:transcripts": "node src/cli/transcripts.mjs",
 		"syllabus:fetch": "node dist/cli/syllabus.js",
+		"docs": "pnpm --dir config run docs",
+		"docs:build": "pnpm --dir config run docs:build",
 		"hygiene": "node \"$(git rev-parse --show-toplevel)/scripts/hygiene-runner.mjs\" hygiene",
 		"hygiene:all": "node \"$(git rev-parse --show-toplevel)/scripts/hygiene-runner.mjs\" hygiene --all",
 		"verify": "pnpm run hygiene:all && pnpm run test",

@@ -7,21 +7,10 @@
 	"engines": {
 		"node": ">=24.12.0"
 	},
-	"docs": {
-		"title": "Scraping",
-		"errorReporting": {
-			"endpoint": "https://terrasymposium.com/api/error-report",
-			"site": "scraping"
-		},
-		"description": "Guides and API reference for scraping workflows.",
-		"host": "127.0.0.1",
-		"port": 2060,
-		"out": "../dist/docs"
-	},
 	"scripts": {
-		"docs": "pnpm update --latest --recursive '@terra-symposium/*' && docs dev --host 127.0.0.1 --port 2060",
-		"build": "docs build --out ../dist/docs",
-		"preview": "pnpm update --latest --recursive '@terra-symposium/*' && pnpm run build && docs preview --host 127.0.0.1 --port 2060",
+		"docs": "node ../scripts/start-docs.mjs",
+		"build": "pnpm run docs:build",
+		"docs:build": "cd .. && DOCS_PACKAGE_ROOT=./. config/node_modules/.bin/docs build --out dist/docs",
 		"hygiene": "node \"$(git rev-parse --show-toplevel)/scripts/hygiene-runner.mjs\" hygiene",
 		"hygiene:all": "node \"$(git rev-parse --show-toplevel)/scripts/hygiene-runner.mjs\" hygiene --all"
 	},

@@ -10,7 +10,7 @@ metadata:
 
 # Syllabus collection
 
-Use this skill for syllabus or curriculum collection in this repository. Read `config/docs/01-scraping/02-guides/04-australian-syllabus.mdx` and the current `syllabus-fetch` CLI before choosing inputs or output paths.
+Use this skill for syllabus or curriculum collection in this repository. Read `docs/01-scraping/02-guides/04-australian-syllabus.mdx` and the current `syllabus-fetch` CLI before choosing inputs or output paths.
 
 1. Confirm the authority, jurisdiction, year, subject, and requested scope.
 2. For NSW, pass an explicit `--syllabus-name` matching the requested subject; the CLI defaults to English K–10. Confirm the source's actual year or stage selection before downloading. Use public, authorized source pages and the documented fetch command. Record source URL, retrieval time, version, and coverage without credentials or signed parameters. For a Mathematics Stage 4 request, inspect the picker for its exact Mathematics K–10 label, then run `pnpm exec syllabus-fetch --state=NSW --syllabus-name='<exact visible label>' --output=<local directory>`. Verify Stage 4 appears in the downloaded document; the picker name alone does not establish stage coverage.
