@@ -14,6 +14,22 @@ pnpm exec playwright install chromium
 
 The package's full setup and API reference are in the [Scraping docs](docs/01-scraping/01-getting-started/01-overview.mdx).
 
+### Docs server
+
+Use Node.js 24.12 or later. Install the Docs tooling:
+
+```sh
+pnpm --dir config install
+```
+
+From the repository root, start the local site with:
+
+```sh
+pnpm run docs
+```
+
+It serves at <http://127.0.0.1:2060>. Run `pnpm run docs:build` to build the static site into `dist/docs`.
+
 ## Usage
 
 Consumers pin a reviewed Git tag:
