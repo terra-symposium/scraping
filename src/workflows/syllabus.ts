@@ -23,10 +23,8 @@ import type { Page } from 'playwright';
 import type { WorkflowBrowserSession, WorkflowSessionFactoryOptions } from './browser.js';
 
 /*//////////////////////////////////////////////////
-REGEX
+TYPES
 //////////////////////////////////////////////////*/
-
-const DOCX_I_REGEX = /^\.docx?$/i;
 
 /**
  * Australian state or territory supported by the syllabus acquisition workflow.
@@ -45,20 +43,6 @@ export type AustralianSyllabusSource = {
 	 * Default syllabus label selected on sites that expose a custom picker.
 	 */
 	syllabusName?: string;
-};
-
-/**
- * Public curriculum source pages for Australian states and territories.
- */
-export const AUSTRALIAN_SYLLABUS_SOURCES: Record<AustralianSyllabusState, AustralianSyllabusSource> = {
-	ACT: { url: 'https://www.act.gov.au/education-and-training/teaching-and-assessment/what-we-teach-curriculum#High-school-years-7-to-10-' },
-	NSW: { url: 'https://curriculum.nsw.edu.au/custom', syllabusName: 'English K–10 (2022)' },
-	NT: { url: 'https://education.nt.gov.au/policies/curriculum' },
-	QLD: { url: 'https://www.qcaa.qld.edu.au/p-10/aciq/version-8/p-10-resources-search' },
-	SA: { url: 'https://www.education.sa.gov.au/students/curriculum-and-learning/curriculum-birth-year-10#schooling-%E2%80%93-reception-to-year-10' },
-	TAS: { url: 'https://www.decyp.tas.gov.au/learning/primary-school-to-year-12/curriculum/' },
-	VIC: { url: 'https://www.vcaa.vic.edu.au/curriculum/foundation-10/curriculum-area-resources/curriculum-area-resources-0' },
-	WA: { url: 'https://k10outline.scsa.wa.edu.au/home/teaching/curriculum-browser' },
 };
 
 /**
@@ -179,6 +163,34 @@ export type NormalizedSyllabusDocument = {
 	archiveEntry?: string;
 };
 
+/*//////////////////////////////////////////////////
+DATA
+//////////////////////////////////////////////////*/
+
+/**
+ * Public curriculum source pages for Australian states and territories.
+ */
+export const AUSTRALIAN_SYLLABUS_SOURCES: Record<AustralianSyllabusState, AustralianSyllabusSource> = {
+	ACT: { url: 'https://www.act.gov.au/education-and-training/teaching-and-assessment/what-we-teach-curriculum#High-school-years-7-to-10-' },
+	NSW: { url: 'https://curriculum.nsw.edu.au/custom', syllabusName: 'English K–10 (2022)' },
+	NT: { url: 'https://education.nt.gov.au/policies/curriculum' },
+	QLD: { url: 'https://www.qcaa.qld.edu.au/p-10/aciq/version-8/p-10-resources-search' },
+	SA: { url: 'https://www.education.sa.gov.au/students/curriculum-and-learning/curriculum-birth-year-10#schooling-%E2%80%93-reception-to-year-10' },
+	TAS: { url: 'https://www.decyp.tas.gov.au/learning/primary-school-to-year-12/curriculum/' },
+	VIC: { url: 'https://www.vcaa.vic.edu.au/curriculum/foundation-10/curriculum-area-resources/curriculum-area-resources-0' },
+	WA: { url: 'https://k10outline.scsa.wa.edu.au/home/teaching/curriculum-browser' },
+};
+
+/*//////////////////////////////////////////////////
+REGEX
+//////////////////////////////////////////////////*/
+
+const DOCX_I_REGEX = /^\.docx?$/i;
+
+/*//////////////////////////////////////////////////
+FUNCTIONS
+//////////////////////////////////////////////////*/
+
 // @terra-test-source syllabus.prepare-page
 /**
  * Opens and prepares the public curriculum page for a state or territory.
@@ -262,43 +274,6 @@ function compArchiveEntryNames(l: { entryName: string }, r: { entryName: string 
 }
 
 // @terra-test-source syllabus.page-ready
-/**
- * Absorbs a best-effort page cleanup or locator failure.
- *
- * @return `undefined` so callers can continue with optional controls.
- */
-function ignoreSyllabusFailure(): undefined {
-	return undefined;
-}
-
-/**
- * Checks whether the syllabus page body is visible, treating a locator timeout as not ready.
- *
- * @param page - Curriculum page whose body is being checked.
- * @return Whether the body locator was visible within one second.
- */
-async function isSyllabusBodyVisible(page: Page): Promise<boolean> {
-	try {
-		return await page.locator('body').isVisible({ timeout: 1_000 });
-	} catch {
-		return false;
-	}
-}
-
-/**
- * Reads syllabus body text when available, treating a detached or unavailable body as empty.
- *
- * @param page - Curriculum page whose body is being read.
- * @return Body text, or an empty string when reading fails.
- */
-async function readSyllabusBodyText(page: Page): Promise<string> {
-	try {
-		return await page.locator('body').innerText();
-	} catch {
-		return '';
-	}
-}
-
 /**
  * Checks whether a curriculum page is public and contains readable content.
  *

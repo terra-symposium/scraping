@@ -86,7 +86,7 @@ test('transcript inventory reports coverage and removes URL secrets from mapped 
 		assert.equal(result.status, 0, result.stderr);
 		const manifestText = await readFile(path.join(output, 'transcripts-manifest.json'), 'utf8');
 		const manifest = JSON.parse(manifestText);
-		const lecture = manifest.weeks[0].files.find(file => file.source === 'Week 01/Lecture 01 transcript.txt');
+		const lecture = manifest.weeks[0].files.find(f => f.source === 'Week 01/Lecture 01 transcript.txt');
 		assert.equal(manifest.transcriptFileCount, 3);
 		assert.equal(lecture.mappingMatch, 'relative-path');
 		assert.equal(lecture.metadata.recordingUrl, 'https://example.edu/watch');
@@ -166,18 +166,18 @@ test('transcript inventory withholds ambiguous basename metadata from every matc
 		assert.equal(result.status, 0, result.stderr);
 		const manifestText = await readFile(path.join(output, 'transcripts-manifest.json'), 'utf8');
 		const manifest = JSON.parse(manifestText);
-		const files = manifest.weeks.flatMap(week => week.files);
+		const files = manifest.weeks.flatMap(w => w.files);
 		assert.equal(files.length, 2);
 		assert.deepEqual(
-			files.map(file => file.mappingMatch),
+			files.map(f => f.mappingMatch),
 			['ambiguous-basename', 'ambiguous-basename'],
 		);
 		assert.deepEqual(
-			files.map(file => file.weekEvidence.method),
+			files.map(f => f.weekEvidence.method),
 			['path-pattern', 'path-pattern'],
 		);
 		assert.deepEqual(
-			files.map(file => file.metadata),
+			files.map(f => f.metadata),
 			[{}, {}],
 		);
 		assert.deepEqual(
@@ -225,7 +225,7 @@ test('expected meetings distinguish wrong-week, unresolved-week, and optional ga
 		assert.equal(result.status, 0, result.stderr);
 		const manifest = JSON.parse(await readFile(path.join(output, 'transcripts-manifest.json'), 'utf8'));
 		assert.deepEqual(
-			manifest.weeks.flatMap(week => week.expectedMeetings.map(meeting => [meeting.id, meeting.status, meeting.matchedSources.map(src => src.week)])),
+			manifest.weeks.flatMap(w => w.expectedMeetings.map(m => [m.id, m.status, m.matchedSources.map(src => src.week)])),
 			[
 				['class-03', 'wrong-week', [1]],
 				['optional-missing', 'missing', []],
@@ -233,7 +233,7 @@ test('expected meetings distinguish wrong-week, unresolved-week, and optional ga
 			],
 		);
 		assert.deepEqual(
-			manifest.missingExpectedMeetings.map(meeting => meeting.id),
+			manifest.missingExpectedMeetings.map(m => m.id),
 			['class-03', 'orientation'],
 		);
 		assert.deepEqual(JSON.parse(result.stdout).missingExpectedMeetings, ['class-03', 'orientation']);

@@ -137,13 +137,13 @@ export function resolveWorkerCount(fallback = 5, domain?: string, opts: ResolveW
  * @return Failures sorted by their original input index.
  */
 export async function runQueued<T>(items: readonly T[], workerCount: number, execute: (item: T, index: number) => Promise<void>): Promise<QueueFailure<T>[]> {
-	const failures: QueueFailure<T>[] = [];
-	const state = { cursor: 0, failures };
+	const fails: QueueFailure<T>[] = [];
+	const state = { cursor: 0, failures: fails };
 	const workerLimit = Math.min(items.length, Number.isFinite(workerCount) ? Math.max(1, Math.floor(workerCount)) : 1);
 	const workers: Promise<void>[] = [];
 	for (let workerIndex = 0; workerIndex < workerLimit; workerIndex++) workers.push(drainQueue(items, execute, state));
 	await Promise.all(workers);
-	return failures.sort(compFailureIndex);
+	return fails.sort(compFailIndex);
 }
 
 // @terra-test-source parallel.drain-queue
@@ -174,7 +174,7 @@ async function drainQueue<T>(items: readonly T[], execute: (item: T, index: numb
  *
  * @return Negative, zero, or positive order result for `Array.sort`.
  */
-function compFailureIndex<T>(l: QueueFailure<T>, r: QueueFailure<T>): number {
+function compFailIndex<T>(l: QueueFailure<T>, r: QueueFailure<T>): number {
 	return l.index - r.index;
 }
 

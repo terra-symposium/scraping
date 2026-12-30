@@ -112,10 +112,32 @@ test('Hygiene CLI dispatches repository and nested-package configs and removes i
 	assert.deepEqual(nestedPackage.config.hygieneCommands, []);
 	assert.deepEqual(nestedPackage.config.recommendationCommands, []);
 	assert.deepEqual(nestedPackage.args, ['hygiene', '--safe-fix']);
-	for (const check of ['knip', 'diff', 'github', 'command', 'documented-commands']) {
+	for (const check of ['knip', 'diff', 'github', 'command', 'documented-cmds']) {
 		assert.equal(nestedPackage.config.enabledChecks[check], false, `${check} is disabled for a package run`);
 	}
 	assert.equal(fs.existsSync(nestedPackage.configPath), false);
+	assert.deepEqual(repo.config.documentation.cmdRoots, ['.']);
+	assert.equal(repo.config.enabledChecks['documented-cmds'], true);
+
+	// The pinned 3.0.2 API has the same checks but uses the old CLI and configuration names.
+	await fs.promises.writeFile(
+		stub,
+		`import { readFileSync } from 'node:fs';\nexport async function runQualityFromCfg(configPath, args) {\n  console.log(JSON.stringify({ configPath, args, config: JSON.parse(readFileSync(configPath, 'utf8')) }));\n}\n`,
+	);
+	const legacy = inspect(root, ['hygiene', '--all']);
+	assert.deepEqual(legacy.args, ['quality', '--all', '--fix']);
+	assert.deepEqual(legacy.config.qualityCommands, []);
+	assert.equal('hygieneCommands' in legacy.config, false);
+	assert.deepEqual(legacy.config.documentation.cmdRoots, ['.']);
+	assert.deepEqual(legacy.config.enabledChecks, repo.config.enabledChecks);
+	assert.equal(fs.existsSync(legacy.configPath), false);
+
+	const legacyPackage = inspect(path.join(root, 'src/workflows'), ['hygiene', '--warn']);
+	assert.deepEqual(legacyPackage.args, ['quality', '--warn']);
+	assert.deepEqual(legacyPackage.config.sourceRoots, ['src/workflows']);
+	assert.deepEqual(legacyPackage.config.enabledChecks, nestedPackage.config.enabledChecks);
+	assert.equal(fs.existsSync(legacyPackage.configPath), false);
+	assert.deepEqual(inspect(root, ['hygiene:baseline', '--warn']).args, ['quality:baseline', '--warn']);
 });
 
 // @terra-test-id hygiene.runner.rejects-outside-root

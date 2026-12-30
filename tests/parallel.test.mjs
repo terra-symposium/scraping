@@ -46,7 +46,7 @@ test('queued work stays bounded and sorts worker failures by input index', async
 	let maxWorkers = 0;
 	const completed = [];
 	// hygiene-ignore single-use -- Await the queue before asserting its observed concurrency and completion order.
-	const failures = await runQueued([0, 1, 2, 3], 2, async (item, i) => {
+	const fails = await runQueued([0, 1, 2, 3], 2, async (item, i) => {
 		aWorkers++;
 		maxWorkers = Math.max(maxWorkers, aWorkers);
 		try {
@@ -60,7 +60,7 @@ test('queued work stays bounded and sorts worker failures by input index', async
 	assert.equal(maxWorkers, 2);
 	assert.deepEqual(completed, [0]);
 	assert.deepEqual(
-		failures.map(f => f.index),
+		fails.map(f => f.index),
 		[1, 2, 3],
 	);
 });

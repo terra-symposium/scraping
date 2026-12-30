@@ -10,7 +10,9 @@ IMPORTS
 // API
 import { access } from 'node:fs/promises';
 
-const collectionStatuses = new Set(['captured', 'linked', 'duplicate', 'inaccessible', 'restricted', 'excluded']);
+/*//////////////////////////////////////////////////
+TYPES
+//////////////////////////////////////////////////*/
 
 /**
  * One discovered source item, including unsuccessful and excluded items.
@@ -26,6 +28,16 @@ export type CollectedItem = {
 	reason: string | null;
 	parentSourceId?: string;
 };
+
+/*//////////////////////////////////////////////////
+DATA
+//////////////////////////////////////////////////*/
+
+const collectionStatuses = new Set(['captured', 'linked', 'duplicate', 'inaccessible', 'restricted', 'excluded']);
+
+/*//////////////////////////////////////////////////
+FUNCTIONS
+//////////////////////////////////////////////////*/
 
 // @terra-test-source collection.safe-source-url
 /**

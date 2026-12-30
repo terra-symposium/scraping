@@ -204,7 +204,7 @@ test('interactive authentication saves state and returns in the requested browse
 						/**
 						 * Writes the simulated browser's authentication state to the requested file.
 						 *
-						 * @param target - Destination file requested by the workflow.
+						 * @param tgt - Destination file requested by the workflow.
 						 */
 						async storageState({ path: tgt }) {
 							await mkdir(path.dirname(tgt), { recursive: true });
@@ -279,7 +279,7 @@ test('non-interactive authentication rejects invalid state and closes its sessio
 	const root = await mkdtemp(path.join(os.tmpdir(), 'browser-auth-required-'));
 	let closed = 0;
 	let storageSaved = false;
-	const capturedFailures = [];
+	const capturedFails = [];
 	try {
 		await assert.rejects(
 			authenticateWorkflow({
@@ -289,13 +289,13 @@ test('non-interactive authentication rejects invalid state and closes its sessio
 				createSession: async () => ({ browser: {}, context: { storageState: async () => (storageSaved = true) }, close: async () => closed++ }),
 				open: async ctx => ctx,
 				isReady: async () => false,
-				captureFailure: async (_context, reason) => capturedFailures.push(reason),
+				captureFailure: async (_context, reason) => capturedFails.push(reason),
 			}),
 			/Sign-in is required\./u,
 		);
 		assert.equal(closed, 1);
 		assert.equal(storageSaved, false);
-		assert.deepEqual(capturedFailures, ["Saved browser state did not pass this workflow's readiness check."]);
+		assert.deepEqual(capturedFails, ["Saved browser state did not pass this workflow's readiness check."]);
 	} finally {
 		await rm(root, { recursive: true, force: true });
 	}
@@ -329,7 +329,7 @@ test('authentication closes a created session when opening the workflow fails', 
 test('authentication propagates readiness errors, closes the session, and skips invalid-state capture', async () => {
 	const root = await mkdtemp(path.join(os.tmpdir(), 'browser-auth-readiness-failure-'));
 	const readinessErr = new Error('The application readiness check failed.');
-	const capturedFailures = [];
+	const capturedFails = [];
 	let closed = 0;
 	try {
 		await assert.rejects(
@@ -341,12 +341,12 @@ test('authentication propagates readiness errors, closes the session, and skips 
 				isReady: async () => {
 					throw readinessErr;
 				},
-				captureFailure: async (_context, reason) => capturedFailures.push(reason),
+				captureFailure: async (_context, reason) => capturedFails.push(reason),
 			}),
 			err => err === readinessErr,
 		);
 		assert.equal(closed, 1);
-		assert.deepEqual(capturedFailures, []);
+		assert.deepEqual(capturedFails, []);
 		await assert.rejects(access(path.join(root, 'storage-state.json')));
 	} finally {
 		await rm(root, { recursive: true, force: true });

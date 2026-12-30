@@ -101,7 +101,7 @@ const entries = [
 	['@terra-symposium/scraping/workflows/parallel', ['resolveWorkerCount', 'runQueued', 'acquireWorkflowSlot']],
 	['@terra-symposium/scraping/workflows/syllabus', ['prepareAustralianSyllabusPage', 'isAustralianSyllabusPageReady', 'fetchAustralianSyllabus', 'normalizeSyllabusDocument']],
 ];
-const packageSpecifiers = new Set(entries.map(([specifier]) => specifier));
+const packageSpecifiers = new Set(entries.map(([s]) => s));
 
 /**
  * Collects function declarations re-exported from a TypeScript source barrel.
@@ -123,7 +123,7 @@ function exportedFns(filePath, visited = new Set()) {
 			for (const name of exportedFns(path.resolve(path.dirname(resolved), modulePath), visited)) names.add(name);
 			continue;
 		}
-		if (!(ts.canHaveModifiers(statement) ? (ts.getModifiers(statement) ?? []) : []).some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue;
+		if (!(ts.canHaveModifiers(statement) ? (ts.getModifiers(statement) ?? []) : []).some(m => m.kind === ts.SyntaxKind.ExportKeyword)) continue;
 		if (ts.isFunctionDeclaration(statement) && statement.name) names.add(statement.name.text);
 		if (ts.isVariableStatement(statement)) {
 			for (const dec of statement.declarationList.declarations) {
@@ -134,6 +134,10 @@ function exportedFns(filePath, visited = new Set()) {
 	}
 	return names;
 }
+
+/*//////////////////////////////////////////////////
+TESTS
+//////////////////////////////////////////////////*/
 
 test('the checked public-function list matches functions exported from the root source barrel', () => {
 	assert.deepEqual([...new Set(entries[0][1])].sort(), [...exportedFns(path.join(path.dirname(fileURLToPath(import.meta.url)), '../src/index.ts'))].sort());
@@ -151,7 +155,7 @@ test('package entry point and every declared subpath expose their full public fu
 test('every public package function is called from an assertion-bearing behavior test', () => {
 	const testRoot = path.dirname(fileURLToPath(import.meta.url));
 	const publicFns = new Set(entries[0][1]);
-	const behaviorFiles = readdirSync(testRoot).filter(file => file.endsWith('.test.mjs') && file !== 'package.test.mjs' && file !== 'reporting.test.mjs');
+	const behaviorFiles = readdirSync(testRoot).filter(f => f.endsWith('.test.mjs') && f !== 'package.test.mjs' && f !== 'reporting.test.mjs');
 	const covered = new Set();
 	for (const file of behaviorFiles) {
 		const src = ts.createSourceFile(file, readFileSync(path.join(testRoot, file), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);

@@ -76,7 +76,7 @@ export const parseTapOutput = (tap, { domain, file, project = 'node' }) => {
 		const ancestors = [...ctx.entries()]
 			.filter(
 				// @terra-test-source reporting.tap-filter-ancestors
-				([depth]) => depth < indent,
+				([d]) => d < indent,
 			)
 			.sort(
 				// @terra-test-source reporting.tap-sort-ancestors
@@ -157,13 +157,13 @@ export const updateReports = async ({ outputRoot, domain, file, results }) => {
 	// hygiene-ignore single-use -- Separate the selected suite replacement from unrelated preserved domain rows.
 	const retained = prev.results.filter(
 		// @terra-test-source reporting.filter-retained-results
-		result => !(result.domain === domain && result.file === file && result.project === 'node'),
+		r => !(r.domain === domain && r.file === file && r.project === 'node'),
 	);
 	// hygiene-ignore single-use -- Deduplicate persisted and current case records by the stable reporter identity.
 	const byIdentity = new Map(
 		[...retained, ...results].map(
 			// @terra-test-source reporting.map-result-identities
-			result => [resultIdentity(result), result],
+			r => [resultIdentity(r), r],
 		),
 	);
 	const mergedResults = [...byIdentity.values()].sort(
@@ -175,7 +175,7 @@ export const updateReports = async ({ outputRoot, domain, file, results }) => {
 		projects: [
 			...prev.projects.filter(
 				// @terra-test-source reporting.filter-projects
-				project => project.name !== 'node',
+				p => p.name !== 'node',
 			),
 			{
 				name: 'node',
@@ -183,7 +183,7 @@ export const updateReports = async ({ outputRoot, domain, file, results }) => {
 					...new Set([
 						...(prev.projects.find(
 							// @terra-test-source reporting.find-node-project
-							project => project.name === 'node',
+							p => p.name === 'node',
 						)?.configuredFiles || []),
 						file,
 					]),

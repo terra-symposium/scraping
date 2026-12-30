@@ -38,7 +38,7 @@ export function parseCanvasExportOptions(args: string[]) {
 			.split(',')
 			.map(
 				// @terra-test-source cli.options.canvas-group-trim
-				item => item.trim(),
+				i => i.trim(),
 			)
 			.filter(Boolean),
 		headed: args.includes('--headed') || args.includes('--interactive'),

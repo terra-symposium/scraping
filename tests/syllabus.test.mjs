@@ -152,9 +152,9 @@ test('NSW syllabus preparation fills the picker and selects every enabled checkb
 	const calls = [];
 	const checks = [false, false, true];
 	const disabled = [false, true, false];
-	const checkboxes = checks.map((checked, i) => ({
+	const checkboxes = checks.map((c, i) => ({
 		isDisabled: async () => disabled[i],
-		isChecked: async () => checked,
+		isChecked: async () => c,
 		click: async opts => {
 			calls.push(['checkbox-click', i, opts]);
 			checks[i] = true;
@@ -168,7 +168,7 @@ test('NSW syllabus preparation fills the picker and selects every enabled checkb
 			if (selector === '.tree-picker-id-primary-group, .tree-picker-id-secondary-group')
 				return {
 					locator: inputSelector =>
-						inputSelector.includes(':not(:disabled)') ? { first: () => ({ waitFor: async () => calls.push(['ready']) }) } : { count: async () => checkboxes.length, nth: index => checkboxes[index] },
+						inputSelector.includes(':not(:disabled)') ? { first: () => ({ waitFor: async () => calls.push(['ready']) }) } : { count: async () => checkboxes.length, nth: i => checkboxes[i] },
 				};
 			if (selector === '.tree-picker-id-content input')
 				return {
@@ -186,7 +186,7 @@ test('NSW syllabus preparation fills the picker and selects every enabled checkb
 	assert.equal(await prepareAustralianSyllabusPage(page, 'NSW', { syllabusName: 'English K–10' }), page);
 	assert.deepEqual(calls.slice(0, 3), [['fill', 'English K–10'], ['choose'], ['ready']]);
 	assert.deepEqual(
-		calls.filter(([kind]) => kind === 'checkbox-click').map(([, i]) => i),
+		calls.filter(([k]) => k === 'checkbox-click').map(([, i]) => i),
 		[0],
 	);
 	assert.equal(checks[1], false);
@@ -213,7 +213,7 @@ test('syllabus readiness rejects login routes and sign-in pages', async () => {
 test('syllabus readiness treats body visibility and text errors as not ready', async () => {
 	const url = AUSTRALIAN_SYLLABUS_SOURCES.QLD.url;
 	// hygiene-ignore single-use -- Keep the visibility failure fixture named so its expected optional-wait behavior is clear.
-	const visibilityFailure = {
+	const visibilityFail = {
 		url: () => url,
 		locator: () => ({
 			isVisible: async () => {
@@ -223,7 +223,7 @@ test('syllabus readiness treats body visibility and text errors as not ready', a
 		}),
 	};
 	// hygiene-ignore single-use -- Keep the text failure fixture named so the fallback content assertion is isolated.
-	const textFailure = {
+	const textFail = {
 		url: () => url,
 		locator: () => ({
 			isVisible: async () => true,
@@ -232,8 +232,8 @@ test('syllabus readiness treats body visibility and text errors as not ready', a
 			},
 		}),
 	};
-	assert.equal(await isAustralianSyllabusPageReady(visibilityFailure), false);
-	assert.equal(await isAustralianSyllabusPageReady(textFailure), false);
+	assert.equal(await isAustralianSyllabusPageReady(visibilityFail), false);
+	assert.equal(await isAustralianSyllabusPageReady(textFail), false);
 });
 
 // @terra-test-id syllabus.fetch.success
@@ -253,9 +253,9 @@ test('syllabus download completes interactive authentication and closes each ses
 			interactive: true,
 			timeoutMs: 1_000,
 			onInteractiveStart: () => interactiveStarts++,
-			createSession: async ({ headed, storageStatePath: requestedStatePath }) => {
+			createSession: async ({ headed, storageStatePath: reqStatePath }) => {
 				headedModes.push(headed);
-				assert.equal(requestedStatePath, storageStatePath);
+				assert.equal(reqStatePath, storageStatePath);
 				// hygiene-ignore single-use -- Every session request receives the same mutable page fixture.
 				const page = {
 					currentUrl: 'about:blank',
@@ -285,8 +285,8 @@ test('syllabus download completes interactive authentication and closes each ses
 						assert.equal(opts.name.toString(), '/download as word/i');
 						return { click: async () => {} };
 					},
-					waitForEvent: async event => {
-						assert.equal(event, 'download');
+					waitForEvent: async e => {
+						assert.equal(e, 'download');
 						return { suggestedFilename: () => 'Queensland Curriculum.docx', saveAs: async tgt => writeFile(tgt, Buffer.from('downloaded syllabus')) };
 					},
 				};
@@ -311,7 +311,7 @@ test('syllabus download completes interactive authentication and closes each ses
 		assert.equal(result.state, 'QLD');
 		assert.equal(result.sourceUrl, AUSTRALIAN_SYLLABUS_SOURCES.QLD.url);
 		assert.ok(visitedUrls.length > 0);
-		assert.ok(visitedUrls.every(url => url === AUSTRALIAN_SYLLABUS_SOURCES.QLD.url));
+		assert.ok(visitedUrls.every(u => u === AUSTRALIAN_SYLLABUS_SOURCES.QLD.url));
 		assert.equal(await readFile(result.filePath, 'utf8'), 'downloaded syllabus');
 		assert.deepEqual(JSON.parse(await readFile(storageStatePath, 'utf8')), { cookies: [], origins: [] });
 	} finally {
@@ -344,8 +344,8 @@ test('authenticated syllabus download reports a missing Word download and closes
 								assert.equal(opts.name.toString(), '/download as word/i');
 								return { click: async () => {} };
 							},
-							waitForEvent: async (event, opts) => {
-								assert.equal(event, 'download');
+							waitForEvent: async (e, opts) => {
+								assert.equal(e, 'download');
 								assert.equal(opts.timeout, 30_000);
 								throw new Error('download event timed out');
 							},
@@ -380,8 +380,8 @@ test('syllabus download preserves a save failure and closes its session', async 
 			assert.equal(opts.name.toString(), '/download as word/i');
 			return { click: async () => {} };
 		},
-		waitForEvent: async event => {
-			assert.equal(event, 'download');
+		waitForEvent: async e => {
+			assert.equal(e, 'download');
 			return {
 				suggestedFilename: () => 'Queensland Curriculum.docx',
 				saveAs: async () => {

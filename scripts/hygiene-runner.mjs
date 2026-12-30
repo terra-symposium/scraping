@@ -14,7 +14,7 @@ import console from 'node:console';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { formatHygieneConfig, runHygieneFromCfg as installedRunHygieneFromCfg } from '../config/hygiene-entry.mjs';
+import { formatHygieneConfig, installedHygieneApi } from '../config/hygiene-entry.mjs';
 import { findGeneratedSourceLinks, hygieneRunnerArguments, withoutBuildAndTestCommands } from './test-support/hygiene-runner.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -47,8 +47,18 @@ if (!repoPackage) {
 		diff: false,
 		github: false,
 		command: false,
-		'documented-commands': false,
+		'documented-cmds': false,
 	};
+}
+// Resolve the API before serializing its effective config; 3.0.2 uses Quality names and 3.0.3 uses Hygiene names.
+const override = process.env.STANDARDS_HYGIENE_RUNNER;
+const api = override ? await import(pathToFileURL(override).href) : installedHygieneApi;
+const run = api.runHygieneFromCfg ?? api.runQualityFromCfg;
+if (typeof run !== 'function') throw new Error('Installed Terra Hygiene has no supported config runner.');
+if (!api.runHygieneFromCfg) {
+	raw.qualityCommands = raw.hygieneCommands;
+	delete raw.hygieneCommands;
+	if (['hygiene', 'hygiene:all', 'hygiene:baseline'].includes(args[0])) args[0] = args[0].replace(/^hygiene/, 'quality');
 }
 const cacheRoot = join(root, 'dist/cache/hygiene-runner');
 mkdirSync(cacheRoot, { recursive: true });
@@ -56,10 +66,8 @@ const tmpDir = mkdtempSync(join(cacheRoot, 'run-'));
 const cfgPath = join(tmpDir, 'hygiene.json');
 writeFileSync(cfgPath, await formatHygieneConfig(JSON.stringify(raw), { parser: 'json' }));
 try {
-	if (args[0] === 'hygiene' && !args.includes('--warn') && !args.includes('--fix') && !args.includes('--safe-fix')) args.push('--fix');
-	const override = process.env.STANDARDS_HYGIENE_RUNNER;
-	if (override) await (await import(pathToFileURL(override).href)).runHygieneFromCfg(cfgPath, args);
-	else await installedRunHygieneFromCfg(cfgPath, args);
+	if (['hygiene', 'quality'].includes(args[0]) && !args.includes('--warn') && !args.includes('--fix') && !args.includes('--safe-fix')) args.push('--fix');
+	await run(cfgPath, args);
 } finally {
 	rmSync(tmpDir, { recursive: true, force: true });
 }

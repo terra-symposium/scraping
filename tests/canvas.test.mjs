@@ -153,30 +153,30 @@ test('Canvas URL and file helpers normalize routes, names, and preview responses
 
 // @terra-test-id canvas.download-intermediate-route
 test('Canvas download follows an intermediate file route and disposes each response', async () => {
-	const requested = [];
+	const req = [];
 	const disposed = [];
 	// hygiene-ignore single-use -- Distinct responses verify redirect disposal and final response ownership.
-	const responses = [
+	const resps = [
 		{ url: () => 'https://canvas.example/courses/9/files/44', dispose: async () => disposed.push('intermediate') },
 		{ url: () => 'https://canvas.example/courses/9/files/44/download?download_frd=1', dispose: async () => disposed.push('final') },
 	];
 	// hygiene-ignore single-use -- Retain the awaited response to assert its final redirected URL.
-	const response = await downloadCanvasFile(
+	const res = await downloadCanvasFile(
 		{
 			get: async (url, opts) => {
-				requested.push([url, opts]);
-				return responses.shift();
+				req.push([url, opts]);
+				return resps.shift();
 			},
 		},
 		'https://canvas.example/courses/9/files/44?token=private',
 	);
 
-	assert.equal(response.url(), 'https://canvas.example/courses/9/files/44/download?download_frd=1');
+	assert.equal(res.url(), 'https://canvas.example/courses/9/files/44/download?download_frd=1');
 	assert.deepEqual(
-		requested.map(([url]) => url),
+		req.map(([u]) => u),
 		['https://canvas.example/courses/9/files/44/download?download_frd=1', 'https://canvas.example/courses/9/files/44/download?download_frd=1'],
 	);
-	assert.ok(requested.every(([, opts]) => opts.timeout === 60_000));
+	assert.ok(req.every(([, opts]) => opts.timeout === 60_000));
 	assert.deepEqual(disposed, ['intermediate']);
 });
 
@@ -274,14 +274,14 @@ test('Canvas module discovery preserves restricted rows without accessible links
 // @terra-test-id canvas.group-dedup-and-sanitization
 test('Canvas group export deduplicates downloads and strips secrets from recorded links', async () => {
 	const root = await mkdtemp(path.join(os.tmpdir(), 'canvas-group-'));
-	const requestedUrls = [];
+	const reqUrls = [];
 	let disposed = 0;
 	try {
 		const result = await scrapeCanvasGroup({
 			page: {},
 			request: {
 				get: async url => {
-					requestedUrls.push(url);
+					reqUrls.push(url);
 					return {
 						ok: () => true,
 						status: () => 200,
@@ -304,14 +304,14 @@ test('Canvas group export deduplicates downloads and strips secrets from recorde
 			output: root,
 		});
 
-		assert.equal(requestedUrls.length, 1);
-		assert.equal(requestedUrls[0], 'https://canvas.example/courses/9/files/44/download?download_frd=1');
+		assert.equal(reqUrls.length, 1);
+		assert.equal(reqUrls[0], 'https://canvas.example/courses/9/files/44/download?download_frd=1');
 		assert.equal(disposed, 1);
 		assert.equal(result.course.url, 'https://canvas.example/courses/9');
 		assert.deepEqual(result.links, ['https://example.edu/book']);
 		assert.equal(result.errors.length, 0);
 		assert.equal(result.files.length, 2);
-		const downloadedFile = result.files.find(file => file.name === 'Study Guide.pdf');
+		const downloadedFile = result.files.find(f => f.name === 'Study Guide.pdf');
 		assert.ok(downloadedFile);
 		assert.equal(path.basename(downloadedFile.path), '44-study-guide.pdf');
 		assert.equal(downloadedFile.sourceUrl, 'https://canvas.example/courses/9/files/44');
@@ -381,7 +381,7 @@ test('Canvas group export rejects an HTML preview as a file and disposes the res
 // @terra-test-id canvas.module-page-attachments
 test('Canvas module file pages capture their content and download linked attachments', async () => {
 	const root = await mkdtemp(path.join(os.tmpdir(), 'canvas-module-file-'));
-	const requestedUrls = [];
+	const reqUrls = [];
 	const links = [
 		{ title: 'F05 structures and file processing.pdf', url: 'https://canvas.example/courses/9/files/51' },
 		{ title: 'F05_fullcodes.zip', url: 'https://canvas.example/courses/9/files/52' },
@@ -401,7 +401,7 @@ test('Canvas module file pages capture their content and download linked attachm
 			page,
 			request: {
 				get: async url => {
-					requestedUrls.push(url);
+					reqUrls.push(url);
 					return {
 						ok: () => true,
 						status: () => 200,
@@ -422,13 +422,13 @@ test('Canvas module file pages capture their content and download linked attachm
 
 		assert.equal(result.items[0].status, 'captured');
 		assert.match(await readFile(result.items[0].localPath, 'utf8'), /Relevant chapters: 10 and 11/u);
-		assert.deepEqual(requestedUrls, ['https://canvas.example/courses/9/files/51/download?download_frd=1', 'https://canvas.example/courses/9/files/52/download?download_frd=1']);
+		assert.deepEqual(reqUrls, ['https://canvas.example/courses/9/files/51/download?download_frd=1', 'https://canvas.example/courses/9/files/52/download?download_frd=1']);
 		assert.deepEqual(
-			result.files.filter(file => file.name.endsWith('.pdf') || file.name.endsWith('.zip')).map(file => file.name),
+			result.files.filter(f => f.name.endsWith('.pdf') || f.name.endsWith('.zip')).map(f => f.name),
 			['F05.pdf', 'F05.zip'],
 		);
 		assert.equal(result.items.length, 3);
-		assert.ok(result.items.slice(1).every(item => item.status === 'captured'));
+		assert.ok(result.items.slice(1).every(i => i.status === 'captured'));
 	} finally {
 		await rm(root, { recursive: true, force: true });
 	}
@@ -476,7 +476,7 @@ test('Canvas course discovery uses an accessible label when visible title text i
 // @terra-test-id canvas.course-export-selection
 test('Canvas course export applies group selection and captures links without requesting downloads', async () => {
 	const root = await mkdtemp(path.join(os.tmpdir(), 'canvas-course-export-'));
-	const requested = [];
+	const req = [];
 	// hygiene-ignore single-use -- Name the minimal Canvas module builder to keep the DOM fixture readable.
 	const module = items => ({
 		querySelector: selector => (selector === '.name' ? { textContent: 'Week One' } : null),
@@ -488,7 +488,7 @@ test('Canvas course export applies group selection and captures links without re
 	try {
 		const result = await scrapeCanvasCourse({
 			page: fixture.page,
-			request: { get: async url => requested.push(url) },
+			request: { get: async url => req.push(url) },
 			course: { title: 'Course 9', url: 'https://canvas.example/courses/9' },
 			output: root,
 			groupMatches: ['week one'],
@@ -500,7 +500,7 @@ test('Canvas course export applies group selection and captures links without re
 		assert.equal(result[0].title, 'Week One');
 		assert.deepEqual(result[0].links, ['https://example.edu/reading']);
 		assert.equal(result[0].items[0].status, 'linked');
-		assert.deepEqual(requested, []);
+		assert.deepEqual(req, []);
 	} finally {
 		await rm(root, { recursive: true, force: true });
 	}
@@ -545,7 +545,7 @@ test('Canvas page reading returns visible text and canonical file links', async 
 
 // @terra-test-id canvas.page-browser-callbacks
 test('Canvas page reading executes route, readiness, DOM cleanup, and link extraction callbacks', async () => {
-	const prevDocument = globalThis.document;
+	const prevDoc = globalThis.document;
 	let chromeRemoved = 0;
 	const fileLinks = [
 		{ innerText: 'Slides', textContent: 'Slides', href: 'https://canvas.example/courses/9/files/44?token=secret' },
@@ -586,8 +586,8 @@ test('Canvas page reading executes route, readiness, DOM cleanup, and link extra
 		assert.equal(result.text, 'Introduction\nhttps://canvas.example/courses/9/modules/items/1\n\nUseful material');
 		assert.deepEqual(result.files, [{ title: 'Slides', url: fileLinks[0].href, type: 'file' }]);
 	} finally {
-		if (prevDocument === undefined) delete globalThis.document;
-		else globalThis.document = prevDocument;
+		if (prevDoc === undefined) delete globalThis.document;
+		else globalThis.document = prevDoc;
 	}
 });
 
@@ -641,7 +641,7 @@ test('Canvas group capture adds page-linked files and records restricted, linked
 			output: root,
 		});
 		assert.deepEqual(
-			result.items.map(item => item.status),
+			result.items.map(i => i.status),
 			['captured', 'restricted', 'linked', 'duplicate', 'captured'],
 		);
 		assert.equal(result.items[4].parentSourceId, result.items[0].sourceId);
@@ -665,7 +665,7 @@ test('Canvas course export skips scraping when no module groups match', async ()
 		course: { title: 'Course', url: 'https://canvas.example/courses/9' },
 		output: '/tmp/canvas-test-output',
 		groupMatches: ['missing'],
-		log: message => logs.push(message),
+		log: msg => logs.push(msg),
 	});
 	assert.deepEqual(exported, []);
 	assert.deepEqual(logs, ['no matching module groups found for Course; skipping']);
@@ -740,8 +740,8 @@ test('Canvas export invokes the interactive-start and default logger callbacks',
 	// hygiene-ignore single-use -- Keep the URL read counter in the mock closure to verify the page navigation boundary.
 	let urlReads = 0;
 	let closeCount = 0;
-	const consoleMessages = [];
-	t.mock.method(console, 'log', message => consoleMessages.push(message));
+	const consoleMsgs = [];
+	t.mock.method(console, 'log', msg => consoleMsgs.push(msg));
 	// hygiene-ignore single-use -- Keep the fake Playwright page as one fixture so selector callbacks share the test state.
 	const page = {
 		url: () => (++urlReads === 1 ? 'https://canvas.example/login' : 'https://canvas.example/dashboard'),
@@ -766,9 +766,9 @@ test('Canvas export invokes the interactive-start and default logger callbacks',
 				close: async () => closeCount++,
 			}),
 		});
-		assert.ok(result.logs.some(line => line.includes('complete Canvas sign-in in the opened browser')));
-		assert.ok(consoleMessages.some(line => line.includes('[canvas-export] starting download export')));
-		assert.ok(consoleMessages.some(line => line.includes('[canvas-export] download export complete')));
+		assert.ok(result.logs.some(l => l.includes('complete Canvas sign-in in the opened browser')));
+		assert.ok(consoleMsgs.some(l => l.includes('[canvas-export] starting download export')));
+		assert.ok(consoleMsgs.some(l => l.includes('[canvas-export] download export complete')));
 		assert.doesNotMatch(JSON.stringify(result), /student:secret|token=private/u);
 		assert.equal(closeCount, 1);
 		assert.deepEqual(result.manifest.courses, [{ title: 'Biology Semester 1 2026', url: 'https://canvas.example/courses/9', groups: [] }]);
@@ -790,7 +790,7 @@ test('Canvas export reports an empty dashboard without leaking URL secrets and c
 			scrapeCanvas({
 				canvasUrl: 'https://student:secret@canvas.example/dashboard?token=private#home',
 				output,
-				log: (message, failure) => logs.push({ message, failure }),
+				log: (msg, fail) => logs.push({ message: msg, failure: fail }),
 				createSession: async () => ({
 					browser: {},
 					context: { newPage: async () => fixture.page, request: {}, storageState: async () => {} },

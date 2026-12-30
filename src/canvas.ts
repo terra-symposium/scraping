@@ -64,7 +64,7 @@ export type CanvasScrapeOptions = {
 	 * Optional factory for consumer-specific browser sessions.
 	 */
 	createSession?: (opts: WorkflowSessionFactoryOptions) => Promise<WorkflowBrowserSession>;
-	log?: (message: string, failure?: boolean) => void;
+	log?: (msg: string, fail?: boolean) => void;
 };
 /**
  * Result returned by a Canvas export after writing its manifest and log.
@@ -79,7 +79,7 @@ export type ScrapeCanvasCourseOptions = {
 	course: CanvasCourse;
 	output: string;
 	groupMatches?: string[];
-	log?: (message: string, failure?: boolean) => void;
+	log?: (msg: string, fail?: boolean) => void;
 };
 
 /**
@@ -149,7 +149,7 @@ const TEXT_EXTS = new Set([
  *
  * @return `undefined` so optional page transitions do not stop collection.
  */
-function ignoreCanvasWaitFailure(): undefined {
+function ignoreCanvasWaitFail(): undefined {
 	return undefined;
 }
 
@@ -159,7 +159,7 @@ function ignoreCanvasWaitFailure(): undefined {
  *
  * @return `false` so a transient locator timeout does not make the page appear ready.
  */
-function ignoreCanvasVisibilityFailure(): false {
+function ignoreCanvasVisibilityFail(): false {
 	return false;
 }
 
@@ -362,7 +362,7 @@ export function sanitizeCanvasPageText(val: string, title: string): string {
 	const lines = val
 		.replaceAll('\u00a0', ' ')
 		.split(/\r?\n/u)
-		.filter(/* @terra-test-source canvas.page-text.filter */ line => !/^\s*(?:skip to content|previous|next)\s*$/iu.test(line));
+		.filter(/* @terra-test-source canvas.page-text.filter */ l => !/^\s*(?:skip to content|previous|next)\s*$/iu.test(l));
 	while (lines.length && !lines[0].trim()) lines.shift();
 	if (lines[0]?.trim().toLocaleLowerCase() === title.trim().toLocaleLowerCase()) lines.shift();
 	return lines
@@ -432,19 +432,19 @@ export function canvasResponseFileName(header?: string): string | undefined {
 /**
  * Fetches a Canvas file through its authenticated download endpoint.
  *
- * @param request - Authenticated Playwright API request context.
+ * @param req - Authenticated Playwright API request context.
  * @param val - Canvas file URL or its download URL.
  *
  * @return HTTP response after resolving Canvas's intermediate download route.
  */
-export async function downloadCanvasFile(request: APIRequestContext, val: string): Promise<APIResponse> {
-	let response = await request.get(canvasFileDownloadUrl(val) || val, { timeout: 60_000 });
-	const resolvedDownload = canvasFileDownloadUrl(response.url());
-	if (resolvedDownload && resolvedDownload !== response.url()) {
-		await response.dispose();
-		response = await request.get(resolvedDownload, { timeout: 60_000 });
+export async function downloadCanvasFile(req: APIRequestContext, val: string): Promise<APIResponse> {
+	let res = await req.get(canvasFileDownloadUrl(val) || val, { timeout: 60_000 });
+	const resolvedDownload = canvasFileDownloadUrl(res.url());
+	if (resolvedDownload && resolvedDownload !== res.url()) {
+		await res.dispose();
+		res = await req.get(resolvedDownload, { timeout: 60_000 });
 	}
-	return response;
+	return res;
 }
 
 // @terra-test-source canvas.discover-courses
@@ -458,8 +458,8 @@ export async function downloadCanvasFile(request: APIRequestContext, val: string
  * @return Unique courses, filtered to semester-like titles unless all are requested.
  */
 export async function discoverCanvasCourses(page: Page, initialUrl: string, opts: { includeAllCourses?: boolean; dashboardScope?: boolean } = {}): Promise<CanvasCourse[]> {
-	await page.waitForLoadState('networkidle').catch(ignoreCanvasWaitFailure);
-	await page.locator('.ic-DashboardCard__link, .ic-DashboardCard a[href], a[href*="/courses/"]').first().waitFor({ state: 'attached', timeout: 15_000 }).catch(ignoreCanvasWaitFailure);
+	await page.waitForLoadState('networkidle').catch(ignoreCanvasWaitFail);
+	await page.locator('.ic-DashboardCard__link, .ic-DashboardCard a[href], a[href*="/courses/"]').first().waitFor({ state: 'attached', timeout: 15_000 }).catch(ignoreCanvasWaitFail);
 	/**
 	 * Reads course links matching one selector from the current page.
 	 *
@@ -497,7 +497,7 @@ export async function discoverCanvasCourses(page: Page, initialUrl: string, opts
 	if (!found.length && opts.dashboardScope) return [];
 	if (!found.length && !/^\/courses(?:\/|$)/.test(new URL(page.url()).pathname)) {
 		await page.goto(new URL('/courses', initialUrl).href, { waitUntil: 'domcontentloaded' });
-		await page.waitForLoadState('networkidle').catch(ignoreCanvasWaitFailure);
+		await page.waitForLoadState('networkidle').catch(ignoreCanvasWaitFail);
 		found = await collectCourses('a[href]');
 	}
 	const uniqueCourses = new Map<string, CanvasCourse>();
@@ -521,7 +521,7 @@ export async function discoverCanvasCourses(page: Page, initialUrl: string, opts
  * @return Module groups with resources classified as files, pages, or links.
  */
 export async function getCanvasModuleGroups(page: Page, matches: string[] = []): Promise<CanvasGroup[]> {
-	await page.locator('#context_modules').waitFor({ state: 'visible', timeout: 10_000 }).catch(ignoreCanvasWaitFailure);
+	await page.locator('#context_modules').waitFor({ state: 'visible', timeout: 10_000 }).catch(ignoreCanvasWaitFail);
 	// Extracts raw module headings and linked resources from Canvas DOM nodes.
 	const found = await page.locator('#context_modules .context_module').evaluateAll(
 		/* @terra-test-source canvas.module-groups.dom-reader */ function (nodes: Element[]): RawCanvasGroup[] {
@@ -589,8 +589,8 @@ export async function readCanvasPage(page: Page, item: CanvasItem): Promise<{ te
 			},
 			{ timeout: 30_000 },
 		)
-		.catch(ignoreCanvasWaitFailure);
-	await page.waitForLoadState('networkidle').catch(ignoreCanvasWaitFailure);
+		.catch(ignoreCanvasWaitFail);
+	await page.waitForLoadState('networkidle').catch(ignoreCanvasWaitFail);
 	// Detects readable Canvas body content while a page is loading.
 	await page
 		.waitForFunction(
@@ -605,7 +605,7 @@ export async function readCanvasPage(page: Page, item: CanvasItem): Promise<{ te
 			null,
 			{ timeout: 30_000 },
 		)
-		.catch(ignoreCanvasWaitFailure);
+		.catch(ignoreCanvasWaitFail);
 	// Reads the most complete Canvas page body after removing navigation and application chrome.
 	const captured = await page.evaluate(
 		/* @terra-test-source canvas.read-page.capture */ function (): { text: string; links: RawCanvasLink[] } {
@@ -640,7 +640,7 @@ export async function readCanvasPage(page: Page, item: CanvasItem): Promise<{ te
 						text,
 						links: Array.from(
 							clone.querySelectorAll<HTMLAnchorElement>('a[href]'),
-							/* @terra-test-source canvas.read-page.link-map */ link => ({ title: link.innerText.trim() || link.textContent?.trim() || '', url: link.href }),
+							/* @terra-test-source canvas.read-page.link-map */ l => ({ title: l.innerText.trim() || l.textContent?.trim() || '', url: l.href }),
 						),
 					};
 				}
@@ -676,8 +676,8 @@ export function hasCanvasPageContent(text: string, title: string): boolean {
 		.slice(1)
 		.join('\n\n')
 		.split('\n')
-		.map(/* @terra-test-source canvas.page-content.trim-map */ line => line.trim())
-		.some(/* @terra-test-source canvas.page-content.has-material */ line => line && line !== title && line !== 'Previous' && line !== 'Next');
+		.map(/* @terra-test-source canvas.page-content.trim-map */ l => l.trim())
+		.some(/* @terra-test-source canvas.page-content.has-material */ l => l && l !== title && l !== 'Previous' && l !== 'Next');
 }
 
 // @terra-test-source canvas.scrape-group
@@ -694,9 +694,9 @@ export async function scrapeCanvasGroup(opts: {
 	course: CanvasCourse;
 	group: CanvasGroup;
 	output: string;
-	log?: (message: string, failure?: boolean) => void;
+	log?: (msg: string, fail?: boolean) => void;
 }): Promise<ExportedGroup> {
-	const { page, request, course, group } = opts;
+	const { page, request: req, course, group } = opts;
 	const log = opts.log || ignoreCanvasLog;
 	const folder = path.join(path.resolve(opts.output), sName(course.title), sName(group.title));
 	await mkdir(folder, { recursive: true });
@@ -743,7 +743,7 @@ export async function scrapeCanvasGroup(opts: {
 				entry.localPath = pagePath;
 				entry.status = 'captured';
 				entry.reason = null;
-				items.push(...content.files.map(/* @terra-test-source canvas.scrape-group.page-attachments */ file => ({ ...file, parentSourceId: srcId })));
+				items.push(...content.files.map(/* @terra-test-source canvas.scrape-group.page-attachments */ f => ({ ...f, parentSourceId: srcId })));
 			} else if (item.type === 'file') {
 				const src = canvasFileUrl(item.url);
 				// hygiene-ignore single-use -- Parse the URL once before branching so malformed URLs retain the same failure point.
@@ -758,7 +758,7 @@ export async function scrapeCanvasGroup(opts: {
 					entry.localPath = pagePath;
 					entry.status = 'captured';
 					entry.reason = null;
-					items.push(...content.files.map(/* @terra-test-source canvas.scrape-group.module-attachments */ file => ({ ...file, parentSourceId: srcId })));
+					items.push(...content.files.map(/* @terra-test-source canvas.scrape-group.module-attachments */ f => ({ ...f, parentSourceId: srcId })));
 					continue;
 				}
 				if (downloaded.has(identity)) {
@@ -768,16 +768,16 @@ export async function scrapeCanvasGroup(opts: {
 				}
 				downloaded.add(identity);
 				log(`downloading ${item.title}`);
-				const response = await downloadCanvasFile(request, item.url);
+				const res = await downloadCanvasFile(req, item.url);
 				try {
-					if (!response.ok()) throw new Error(`download returned HTTP ${response.status()}`);
-					const headers = response.headers();
+					if (!res.ok()) throw new Error(`download returned HTTP ${res.status()}`);
+					const headers = res.headers();
 					const fileName = canvasResponseFileName(headers['content-disposition']) || item.title;
 					const filePath = path.join(
 						folder,
-						`${sName((src || canvasFileUrl(response.url()))?.split('/').at(-1) || fileName)}-${sanitizeCanvasFileName(inferCanvasFileName(fileName, headers['content-type'] || ''))}`,
+						`${sName((src || canvasFileUrl(res.url()))?.split('/').at(-1) || fileName)}-${sanitizeCanvasFileName(inferCanvasFileName(fileName, headers['content-type'] || ''))}`,
 					);
-					const body = await response.body();
+					const body = await res.body();
 					if (isCanvasPreviewBody(body, headers['content-type'] || '')) throw new Error('Canvas returned an HTML preview instead of the file download.');
 					await writeFile(filePath, body);
 					record.files.push({ path: filePath, name: fileName, sourceUrl: src ? safeCanvasUrl(src) : undefined });
@@ -785,7 +785,7 @@ export async function scrapeCanvasGroup(opts: {
 					entry.status = 'captured';
 					entry.reason = null;
 				} finally {
-					await response.dispose();
+					await res.dispose();
 				}
 			} else if (item.type === 'restricted') {
 				entry.status = 'restricted';
@@ -796,10 +796,10 @@ export async function scrapeCanvasGroup(opts: {
 				entry.reason = null;
 			}
 		} catch (err) {
-			const message = `${item.title}: ${sMsg(err instanceof Error ? err.message : err)}`;
+			const msg = `${item.title}: ${sMsg(err instanceof Error ? err.message : err)}`;
 			entry.reason = sMsg(err instanceof Error ? err.message : err);
-			record.errors.push(message);
-			log(message, true);
+			record.errors.push(msg);
+			log(msg, true);
 		}
 	}
 	const textPath = path.join(folder, `${sName(group.title)}.txt`);
@@ -820,7 +820,7 @@ export async function scrapeCanvasGroup(opts: {
  * @return Captured module groups for the course.
  */
 export async function scrapeCanvasCourse(opts: ScrapeCanvasCourseOptions): Promise<ExportedGroup[]> {
-	const { page, request, course } = opts;
+	const { page, request: req, course } = opts;
 	const log = opts.log || ignoreCanvasLog;
 	await page.goto(`${canvasCourseUrl(course.url) || safeCanvasUrl(course.url)}/modules`, { waitUntil: 'domcontentloaded' });
 	const selected = await getCanvasModuleGroups(page, opts.groupMatches || []);
@@ -830,7 +830,7 @@ export async function scrapeCanvasCourse(opts: ScrapeCanvasCourseOptions): Promi
 	}
 	log(`discovered ${selected.length} module groups in ${course.title}`);
 	const exported: ExportedGroup[] = [];
-	for (const group of selected) exported.push(await scrapeCanvasGroup({ page, request, course, group, output: path.resolve(opts.output), log }));
+	for (const group of selected) exported.push(await scrapeCanvasGroup({ page, request: req, course, group, output: path.resolve(opts.output), log }));
 	return exported;
 }
 
@@ -862,15 +862,13 @@ export function normalizeCanvasUrl(val: string): string {
  */
 export async function isCanvasReady(page: Page): Promise<boolean> {
 	if (/\/(?:login|saml|auth)(?:\/|$)/i.test(new URL(page.url()).pathname)) return false;
-	if (await page.locator('#context_modules').isVisible({ timeout: 1_000 }).catch(ignoreCanvasVisibilityFailure)) return true;
-	if (
-		await page.locator('.ic-DashboardCard__link[href], .ic-DashboardCard a[href], a[href="/courses"], a[href^="/courses?"]').first().isVisible({ timeout: 1_000 }).catch(ignoreCanvasVisibilityFailure)
-	)
+	if (await page.locator('#context_modules').isVisible({ timeout: 1_000 }).catch(ignoreCanvasVisibilityFail)) return true;
+	if (await page.locator('.ic-DashboardCard__link[href], .ic-DashboardCard a[href], a[href="/courses"], a[href^="/courses?"]').first().isVisible({ timeout: 1_000 }).catch(ignoreCanvasVisibilityFail))
 		return true;
 	const course = canvasCourseUrl(page.url());
 	if (!course) return false;
-	await page.goto(`${course}/modules`, { waitUntil: 'domcontentloaded' }).catch(ignoreCanvasWaitFailure);
-	return page.locator('#context_modules').isVisible({ timeout: 5_000 }).catch(ignoreCanvasVisibilityFailure);
+	await page.goto(`${course}/modules`, { waitUntil: 'domcontentloaded' }).catch(ignoreCanvasWaitFail);
+	return page.locator('#context_modules').isVisible({ timeout: 5_000 }).catch(ignoreCanvasVisibilityFail);
 }
 
 // @terra-test-source canvas.scrape
@@ -890,20 +888,20 @@ export async function scrapeCanvas(opts: CanvasScrapeOptions): Promise<CanvasScr
 	 * Records one sanitized progress or error message for this export.
 	 *
 	 * @param msg - Progress or error text before URL sanitization.
-	 * @param failure - Whether this message represents an export failure.
+	 * @param fail - Whether this message represents an export failure.
 	 */
 	// @terra-test-source canvas.scrape.log
-	function log(msg: string, failure = false): void {
+	function log(msg: string, fail = false): void {
 		const line = '[canvas-export] ' + sMsg(msg);
 		logs.push(line);
 		// Writes a message through the default export logger.
 		(
 			opts.log ||
-			/* @terra-test-source canvas.scrape.default-log */ function (msg: string, failure = false): void {
-				if (failure) console.error(msg);
+			/* @terra-test-source canvas.scrape.default-log */ function (msg: string, fail = false): void {
+				if (fail) console.error(msg);
 				else console.log(msg);
 			}
-		)(line, failure);
+		)(line, fail);
 	}
 	let session: Awaited<ReturnType<typeof authenticateWorkflow<Page>>> | undefined;
 	try {
@@ -960,8 +958,8 @@ export async function scrapeCanvas(opts: CanvasScrapeOptions): Promise<CanvasScr
 	} catch (err) {
 		const msg = sMsg(err instanceof Error ? err.message : err);
 		log(msg, true);
-		await mkdir(output, { recursive: true }).catch(ignoreCanvasWaitFailure);
-		await writeFile(path.join(output, 'canvas-export.log'), logs.join('\n') + '\n').catch(ignoreCanvasWaitFailure);
+		await mkdir(output, { recursive: true }).catch(ignoreCanvasWaitFail);
+		await writeFile(path.join(output, 'canvas-export.log'), logs.join('\n') + '\n').catch(ignoreCanvasWaitFail);
 		throw new Error(msg, { cause: err });
 	} finally {
 		await session?.close();

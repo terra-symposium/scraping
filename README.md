@@ -28,7 +28,7 @@ From the repository root, start the local site with:
 pnpm run docs
 ```
 
-It serves at <http://127.0.0.1:2060>. Run `pnpm run docs:build` to build the static site into `dist/docs`.
+It serves at <http://127.0.0.1:2060>. Run `pnpm run docs:build` to build the static site into `dist/docs`. The Docs package is consumed as the explicit `config/node_modules/.bin/docs` CLI by both commands, not by an application import.
 
 ## Usage
 

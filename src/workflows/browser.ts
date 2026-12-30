@@ -152,7 +152,7 @@ export type AuthenticatedWorkflowSession<T> = WorkflowBrowserSession & {
  *
  * @return `undefined` so the original workflow result or error remains authoritative.
  */
-function ignoreCleanupFailure(): undefined {
+function ignoreCleanupFail(): undefined {
 	return undefined;
 }
 
@@ -211,7 +211,7 @@ export async function launchWorkflowSession(opts: WorkflowBrowserOptions = {}): 
 		const context = await chromium.launchPersistentContext(path.resolve(opts.userDataDir), { ...launchOpts, ...ctxOpts });
 		const browser = context.browser();
 		if (!browser) {
-			await context.close().catch(ignoreCleanupFailure);
+			await context.close().catch(ignoreCleanupFail);
 			throw new Error('Persistent Chromium context did not expose a Browser handle.');
 		}
 		let closed = false;
@@ -222,7 +222,7 @@ export async function launchWorkflowSession(opts: WorkflowBrowserOptions = {}): 
 			close: async (): Promise<void> => {
 				if (closed) return;
 				closed = true;
-				await context.close().catch(ignoreCleanupFailure);
+				await context.close().catch(ignoreCleanupFail);
 			},
 		};
 	}
@@ -237,12 +237,12 @@ export async function launchWorkflowSession(opts: WorkflowBrowserOptions = {}): 
 			close: async (): Promise<void> => {
 				if (closed) return;
 				closed = true;
-				await context.close().catch(ignoreCleanupFailure);
-				await browser.close().catch(ignoreCleanupFailure);
+				await context.close().catch(ignoreCleanupFail);
+				await browser.close().catch(ignoreCleanupFail);
 			},
 		};
 	} catch (cause) {
-		await browser.close().catch(ignoreCleanupFailure);
+		await browser.close().catch(ignoreCleanupFail);
 		throw cause;
 	}
 }
@@ -260,8 +260,8 @@ export async function closeWorkflowSession(session: Pick<WorkflowBrowserSession,
 		await session.close();
 		return;
 	}
-	await session.context.close().catch(ignoreCleanupFailure);
-	await session.browser.close().catch(ignoreCleanupFailure);
+	await session.context.close().catch(ignoreCleanupFail);
+	await session.browser.close().catch(ignoreCleanupFail);
 }
 
 // @terra-test-source browser.with-session
@@ -292,9 +292,9 @@ export async function withWorkflowSession<T>(opts: WorkflowBrowserOptions, run: 
 async function saveStorageState(ctx: BrowserContext, storageStatePath: string): Promise<void> {
 	const dir = path.dirname(storageStatePath);
 	await mkdir(dir, { recursive: true, mode: 0o700 });
-	await chmod(dir, 0o700).catch(ignoreCleanupFailure);
+	await chmod(dir, 0o700).catch(ignoreCleanupFail);
 	await ctx.storageState({ path: storageStatePath });
-	await chmod(storageStatePath, 0o600).catch(ignoreCleanupFailure);
+	await chmod(storageStatePath, 0o600).catch(ignoreCleanupFail);
 }
 
 // @terra-test-source browser.authenticate
@@ -307,7 +307,7 @@ async function saveStorageState(ctx: BrowserContext, storageStatePath: string): 
  */
 export async function authenticateWorkflow<T>(opts: AuthenticateWorkflowOptions<T>): Promise<AuthenticatedWorkflowSession<T>> {
 	const storageStatePath = path.resolve(opts.storageStatePath || resolveWorkflowStorageStatePath(opts.sessionName));
-	const requestedHeaded = opts.headed ?? false;
+	const reqHeaded = opts.headed ?? false;
 	const timeoutMs = opts.timeoutMs || 15 * 60_000;
 	let session: WorkflowBrowserSession | undefined;
 	let val!: T;
@@ -334,7 +334,7 @@ export async function authenticateWorkflow<T>(opts: AuthenticateWorkflowOptions<
 	 *
 	 * @param reason Explanation for the failed readiness check.
 	 */
-	async function captureFailure(reason: string): Promise<void> {
+	async function captureFail(reason: string): Promise<void> {
 		if (opts.captureFailure) await opts.captureFailure(val, reason);
 	}
 
@@ -348,14 +348,14 @@ export async function authenticateWorkflow<T>(opts: AuthenticateWorkflowOptions<
 		return opts.isReady(val);
 	}
 	try {
-		await open(requestedHeaded);
+		await open(reqHeaded);
 		if (await ready()) {
 			await saveStorageState(session!.context, storageStatePath);
 			return { ...session!, value: val, storageStatePath };
 		}
-		await captureFailure("Saved browser state did not pass this workflow's readiness check.");
+		await captureFail("Saved browser state did not pass this workflow's readiness check.");
 		if (!opts.interactive) throw new Error(opts.authenticationRequiredMessage || 'Authentication is required. Enable interactive sign-in to continue.');
-		if (!requestedHeaded) {
+		if (!reqHeaded) {
 			await session!.close();
 			session = undefined;
 			await open(true);
@@ -372,12 +372,12 @@ export async function authenticateWorkflow<T>(opts: AuthenticateWorkflowOptions<
 			);
 		}
 		await saveStorageState(session!.context, storageStatePath);
-		if (!requestedHeaded) {
+		if (!reqHeaded) {
 			await session!.close();
 			session = undefined;
 			await open(false);
 			if (!(await ready())) {
-				await captureFailure('The signed-in state could not be reused in the requested browser mode.');
+				await captureFail('The signed-in state could not be reused in the requested browser mode.');
 				throw new Error('Sign-in completed, but the saved browser state could not be verified in the requested mode.');
 			}
 		}

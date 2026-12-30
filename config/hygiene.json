@@ -49,7 +49,7 @@
 			"fileHeader": true,
 			"multilineTsdoc": true
 		},
-		"commandRoots": ["."]
+		"cmdRoots": ["."]
 	},
 	"enabledChecks": {
 		"document": true,
@@ -82,7 +82,7 @@
 		"extensions": [".cjs", ".cts", ".js", ".jsx", ".mjs", ".mts", ".ts", ".tsx"]
 	},
 	"security": {
-		"runtimeRoots": ["src/workflows/parallel.ts", "scripts/hygiene-runner.mjs", "scripts/test-support/validate-source-coverage.mjs", "tests/tooling.test.mjs"]
+		"runtimeRoots": ["src/workflows/parallel.ts", "scripts/hygiene-runner.mjs", "scripts/start-docs.mjs", "scripts/test-support/validate-source-coverage.mjs", "tests/tooling.test.mjs"]
 	},
 	"protectedIdentifiers": ["directory"],
 	"github": {

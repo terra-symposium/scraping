@@ -26,7 +26,7 @@ ARGUMENTS
 export const hygieneRunnerArguments = argv =>
 	argv.filter(
 		// @terra-test-source hygiene.runner.argument-separator
-		arg => arg !== '--',
+		a => a !== '--',
 	);
 
 // @terra-test-source hygiene.runner.command-classification
@@ -42,7 +42,7 @@ export const isBuildOrTestCommand = entry => {
 		/(^|[^a-z])(build|test)([^a-z]|$)/.test(String(entry.name ?? '').toLowerCase()) ||
 		(entry.args ?? []).map(String).some(
 			// @terra-test-source hygiene.runner.command-argument-match
-			arg => /^(?:test(?::.*)?|build(?::.*)?|docs:build)$/.test(arg),
+			a => /^(?:test(?::.*)?|build(?::.*)?|docs:build)$/.test(a),
 		)
 	);
 };
@@ -58,7 +58,7 @@ export const isBuildOrTestCommand = entry => {
 export const withoutBuildAndTestCommands = entries =>
 	entries.filter(
 		// @terra-test-source hygiene.runner.filter-command-entry
-		entry => !isBuildOrTestCommand(entry),
+		e => !isBuildOrTestCommand(e),
 	);
 
 /*//////////////////////////////////////////////////

@@ -15,7 +15,8 @@
 		},
 		".": {
 			"entry": ["hygiene-entry.mjs"],
-			"project": ["hygiene-entry.mjs"]
+			"project": ["hygiene-entry.mjs"],
+			"ignoreDependencies": ["@terra-symposium/docs"]
 		}
 	}
 }

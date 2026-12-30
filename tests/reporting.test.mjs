@@ -52,6 +52,10 @@ const result = (domain, file, title, status = 'passed') => ({
 	viewportSize: 'N/A',
 });
 
+/*//////////////////////////////////////////////////
+TESTS
+//////////////////////////////////////////////////*/
+
 // @terra-test-id reporting.parse-tap-output
 // @terra-test-id reporting.tap-filter-ancestors
 // @terra-test-id reporting.tap-sort-ancestors
@@ -77,7 +81,7 @@ test('preserves skipped and failed TAP outcomes without recording suite summarie
 
 	assert.equal(results.length, 3);
 	assert.deepEqual(
-		results.map(row => [row.title, row.status, row.duration]),
+		results.map(r => [r.title, r.status, r.duration]),
 		[
 			['optional file is unavailable', 'skipped', 0],
 			['future endpoint response', 'skipped', 0],
@@ -160,7 +164,7 @@ test('updates canonical workbook and deck while retaining unselected domains', a
 			.getColumn(1)
 			.values.slice(3)
 			.map(val => JSON.parse(val))
-			.map(row => row.title)
+			.map(r => r.title)
 			.sort(),
 		['Captured browser surface', 'Retained transcript case', 'Updated canvas case'],
 	);

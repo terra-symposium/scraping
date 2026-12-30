@@ -35,6 +35,10 @@ function run(cmd, ...args) {
 	return spawnSync(process.execPath, [cmd, ...args], { encoding: 'utf8' });
 }
 
+/*//////////////////////////////////////////////////
+TESTS
+//////////////////////////////////////////////////*/
+
 // @terra-test-id commands.canvas-export.help
 test('canvas-export help describes supported options without starting a browser', () => {
 	const result = run(exportCmd, '--help');
