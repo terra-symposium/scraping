@@ -17,7 +17,7 @@ The `canvas-transcripts` command organizes local transcript and caption files in
 		{"id":"manual","type":"process","data":{"title":"Use manual week and metadata"}},
 		{"id":"infer","type":"process","data":{"title":"Infer week from path or filename"}},
 		{"id":"coverage","type":"process","data":{"title":"Check expected meetings if supplied"}},
-		{"id":"output","type":"terminal","data":{"title":"Write weekly text and manifest"}},
+		{"id":"output","type":"terminal","data":{"title":"Write weekly text and manifest"}}
 	]`}
 	edges={`[
 		{"id":"input-filter","source":"input","target":"filter"},
@@ -26,7 +26,7 @@ The `canvas-transcripts` command organizes local transcript and caption files in
 		{"id":"mapping-infer","source":"mapping","target":"infer","data":{"label":"No"}},
 		{"id":"manual-coverage","source":"manual","target":"coverage"},
 		{"id":"infer-coverage","source":"infer","target":"coverage"},
-		{"id":"coverage-output","source":"coverage","target":"output"},
+		{"id":"coverage-output","source":"coverage","target":"output"}
 	]`}
 />
 

@@ -697,6 +697,10 @@
 			"kind": "behavior",
 			"tests": [
 				{
+					"id": "browser.native-reuse",
+					"file": "tests/browser-native.test.mjs"
+				},
+				{
 					"id": "browser.launch-state-and-close",
 					"file": "tests/browser.test.mjs"
 				},
@@ -791,6 +795,10 @@
 			"kind": "behavior",
 			"tests": [
 				{
+					"id": "browser.native-cleanup",
+					"file": "tests/browser-native.test.mjs"
+				},
+				{
 					"id": "browser.with-session-result-cleanup",
 					"file": "tests/browser.test.mjs"
 				}
@@ -801,6 +809,10 @@
 			"source": "src/workflows/browser.ts",
 			"kind": "behavior",
 			"tests": [
+				{
+					"id": "browser.native-reuse",
+					"file": "tests/browser-native.test.mjs"
+				},
 				{
 					"id": "browser.authenticate-interactive-state",
 					"file": "tests/browser.test.mjs"
@@ -824,6 +836,10 @@
 			"source": "src/workflows/browser.ts",
 			"kind": "behavior",
 			"tests": [
+				{
+					"id": "browser.native-reuse",
+					"file": "tests/browser-native.test.mjs"
+				},
 				{
 					"id": "browser.authenticate-interactive-state",
 					"file": "tests/browser.test.mjs"

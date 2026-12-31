@@ -17,7 +17,7 @@ The syllabus workflow downloads a Word file from one configured Australian state
 		{"id":"source","type":"process","data":{"title":"Open configured curriculum page"}},
 		{"id":"download","type":"process","data":{"title":"Download the visible Word file"}},
 		{"id":"local","type":"data","data":{"title":"Save locally; normalize if needed"}},
-		{"id":"consumer","type":"terminal","data":{"title":"Consumer reviews and transforms"}},
+		{"id":"consumer","type":"terminal","data":{"title":"Consumer reviews and transforms"}}
 	]`}
 	edges={`[
 		{"id":"state-nsw","source":"state","target":"nsw"},
@@ -26,7 +26,7 @@ The syllabus workflow downloads a Word file from one configured Australian state
 		{"id":"picker-source","source":"picker","target":"source"},
 		{"id":"source-download","source":"source","target":"download"},
 		{"id":"download-local","source":"download","target":"local"},
-		{"id":"local-consumer","source":"local","target":"consumer"},
+		{"id":"local-consumer","source":"local","target":"consumer"}
 	]`}
 />
 

@@ -2,6 +2,12 @@
 	"version": 1,
 	"suites": [
 		{
+			"name": "browser-native",
+			"command": "node",
+			"args": ["scripts/test-support/record-suite.mjs", "browser-native", "tests/browser-native.test.mjs"],
+			"owns": ["tests/browser-native.test.mjs"]
+		},
+		{
 			"name": "browser",
 			"command": "node",
 			"args": ["scripts/test-support/record-suite.mjs", "browser", "tests/browser.test.mjs"],

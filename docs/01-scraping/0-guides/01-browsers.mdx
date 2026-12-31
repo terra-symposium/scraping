@@ -21,7 +21,7 @@ The browser helpers centralize Chromium launch, Playwright storage-state reuse, 
 		{"id":"signin","type":"process","data":{"title":"Open visible browser; finish sign-in"}},
 		{"id":"headed","type":"decision","data":{"title":"Was headed requested?"}},
 		{"id":"visible","type":"terminal","data":{"title":"Keep and return visible session"}},
-		{"id":"verify","type":"terminal","data":{"title":"Reopen headless; verify or throw"}},
+		{"id":"verify","type":"terminal","data":{"title":"Reopen headless; verify or throw"}}
 	]`}
 	edges={`[
 		{"id":"open-ready","source":"open","target":"ready"},
@@ -31,7 +31,7 @@ The browser helpers centralize Chromium launch, Playwright storage-state reuse, 
 		{"id":"interactive-signin","source":"interactive","target":"signin","data":{"label":"Yes"}},
 		{"id":"signin-headed","source":"signin","target":"headed"},
 		{"id":"headed-visible","source":"headed","target":"visible","data":{"label":"Yes"}},
-		{"id":"headed-verify","source":"headed","target":"verify","data":{"label":"No"}},
+		{"id":"headed-verify","source":"headed","target":"verify","data":{"label":"No"}}
 	]`}
 />
 

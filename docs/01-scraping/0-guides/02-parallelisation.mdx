@@ -15,13 +15,13 @@ The package provides helpers for two scopes. `runQueued` limits concurrency insi
 		{"id":"scope","type":"decision","data":{"title":"One Node process or several?"}},
 		{"id":"queue","type":"process","data":{"title":"One process: resolveWorkerCount + runQueued"}},
 		{"id":"slot","type":"process","data":{"title":"Several processes: acquireWorkflowSlot"}},
-		{"id":"release","type":"terminal","data":{"title":"Release each acquired slot in finally"}},
+		{"id":"release","type":"terminal","data":{"title":"Release each acquired slot in finally"}}
 	]`}
 	edges={`[
 		{"id":"workflow-scope","source":"workflow","target":"scope"},
 		{"id":"scope-queue","source":"scope","target":"queue","data":{"label":"One"}},
 		{"id":"scope-slot","source":"scope","target":"slot","data":{"label":"Several"}},
-		{"id":"slot-release","source":"slot","target":"release"},
+		{"id":"slot-release","source":"slot","target":"release"}
 	]`}
 />
 
