@@ -757,6 +757,7 @@ test('Canvas export invokes the interactive-start and default logger callbacks',
 		const result = await scrapeCanvas({
 			canvasUrl: 'https://student:secret@canvas.example/dashboard?token=private',
 			output,
+			storageStatePath: path.join(root, 'storage-state.json'),
 			headed: true,
 			interactive: true,
 			includeAllCourses: true,
@@ -790,6 +791,7 @@ test('Canvas export reports an empty dashboard without leaking URL secrets and c
 			scrapeCanvas({
 				canvasUrl: 'https://student:secret@canvas.example/dashboard?token=private#home',
 				output,
+				storageStatePath: path.join(root, 'storage-state.json'),
 				log: (msg, fail) => logs.push({ message: msg, failure: fail }),
 				createSession: async () => ({
 					browser: {},

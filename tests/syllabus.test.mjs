@@ -396,6 +396,7 @@ test('syllabus download preserves a save failure and closes its session', async 
 			fetchAustralianSyllabus({
 				state: 'QLD',
 				outputDirectory: root,
+				storageStatePath: path.join(root, 'storage-state.json'),
 				createSession: async () => ({
 					browser: {},
 					context: { newPage: async () => page, storageState: async () => ({ cookies: [], origins: [] }) },
